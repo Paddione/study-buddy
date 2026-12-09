@@ -15,11 +15,23 @@ export const loadManifest = (pkg: string) => getJson<Manifest>(`${pkg}/manifest.
 export const loadExercises = (pkg: string) => getJson<Exercise[]>(`${pkg}/exercises.json`);
 export const loadChapter = (pkg: string, id: string) => getJson<Chapter>(`${pkg}/chapters/${id}.json`);
 
-export async function loadGenerated(pkg: string, id: string): Promise<GeneratedChapter | null> {
-  const res = await fetch(`/data/${pkg}/generated/${id}.json`);
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`generated/${id}: HTTP ${res.status}`);
-  return (await res.json()) as GeneratedChapter;
+const generatedCache = new Map<string, Promise<GeneratedChapter | null>>();
+
+/** Generierte Kapitelinhalte; einmal pro Sitzung geladen, Fehlschläge werden nicht gemerkt. */
+export function loadGenerated(pkg: string, id: string): Promise<GeneratedChapter | null> {
+  const k = `${pkg}/${id}`;
+  let p = generatedCache.get(k);
+  if (!p) {
+    p = (async () => {
+      const res = await fetch(`/data/${pkg}/generated/${id}.json`);
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`generated/${id}: HTTP ${res.status}`);
+      return (await res.json()) as GeneratedChapter;
+    })();
+    generatedCache.set(k, p);
+    p.catch(() => generatedCache.delete(k));
+  }
+  return p;
 }
 
 /** Bildpfade im Kapitel-HTML relativ zum Paket auflösen. */

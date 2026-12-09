@@ -5,11 +5,13 @@ import { Dashboard } from './views/Dashboard';
 import { ExerciseDetail, ExercisesView } from './views/ExercisesView';
 import { PlanView } from './views/PlanView';
 import { QuizView } from './views/QuizView';
+import { ReviewView } from './views/ReviewView';
 import { SettingsView } from './views/SettingsView';
 
 const NAV: [string, string, string][] = [
   ['', 'Übersicht', href()],
   ['plan', 'Lernplan', href('plan')],
+  ['wiederholung', 'Wiederholung', href('wiederholung')],
   ['uebungen', 'Übungen', href('uebungen')],
   ['einstellungen', 'Einstellungen', href('einstellungen')],
 ];
@@ -20,6 +22,7 @@ function Shell() {
   const [section, a, b] = parts;
   let view;
   if (section === 'plan') view = <PlanView />;
+  else if (section === 'wiederholung') view = <ReviewView />;
   else if (section === 'uebungen') view = a ? <ExerciseDetail id={a} /> : <ExercisesView query={query} />;
   else if (section === 'einstellungen') view = <SettingsView />;
   else if (section === 'kapitel' && a && b === 'quiz') view = <QuizView chapterId={a} />;

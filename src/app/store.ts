@@ -1,4 +1,7 @@
 import { openDB, type IDBPDatabase } from 'idb';
+import { applyAnswer, mistakeKey, reviewCard as nextCardState, type CardState, type MistakeState } from '../review/review';
+
+export type { CardState, MistakeState } from '../review/review';
 
 export type ExerciseStatus = 'offen' | 'versucht' | 'unsicher' | 'geloest';
 export const STATUS_LABEL: Record<ExerciseStatus, string> = { offen: 'Offen', versucht: 'Versucht', unsicher: 'Unsicher', geloest: 'Gelöst' };
@@ -27,9 +30,13 @@ export interface PlanSettings {
   studyDays: number[];
 }
 
+/** Version 2: zusätzlich Merkkarten-, Fehlerkorb- und Geöffnet-Einträge. Version 1 bleibt importierbar. */
+export const EXPORT_VERSION = 2;
+const IMPORTABLE_VERSIONS = [1, 2];
+
 export interface ExportFile {
   format: 'study-buddy-progress';
-  version: 1;
+  version: number;
   package: string;
   exportedAt: string;
   entries: Record<string, unknown>;
@@ -55,7 +62,28 @@ const key = {
   settings: (pkg: string) => `${pkg}|settings`,
   exercise: (pkg: string, id: string) => `${pkg}|exercise|${id}`,
   quiz: (pkg: string, chapterId: string) => `${pkg}|quiz|${chapterId}`,
+  opened: (pkg: string, chapterId: string) => `${pkg}|opened|${chapterId}`,
+  card: (pkg: string, cardKey: string) => `${pkg}|card|${cardKey}`,
+  mistake: (pkg: string, mistakeKey: string) => `${pkg}|mistake|${mistakeKey}`,
 };
+
+export interface OpenedState {
+  at: string;
+}
+
+/** Alle Einträge eines Pakets, nach Art getrennt. */
+export interface Snapshot {
+  settings: PlanSettings | undefined;
+  exercises: Record<string, ExerciseState>;
+  quizzes: Record<string, QuizState>;
+  opened: Record<string, OpenedState>;
+  cards: Record<string, CardState>;
+  mistakes: Record<string, MistakeState>;
+}
+
+function pick<T>(all: Record<string, unknown>, prefix: string): Record<string, T> {
+  return Object.fromEntries(Object.entries(all).filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), v as T]));
+}
 
 async function get<T>(k: string): Promise<T | undefined> {
   return (await (await db()).get('kv', k)) as T | undefined;
@@ -66,6 +94,7 @@ async function put(k: string, v: unknown): Promise<void> {
   notify();
 }
 
+
 async function entries(pkg: string): Promise<Record<string, unknown>> {
   const d = await db();
   const range = IDBKeyRange.bound(`${pkg}|`, `${pkg}|￿`);
@@ -74,7 +103,25 @@ async function entries(pkg: string): Promise<Record<string, unknown>> {
   return Object.fromEntries(keys.map((k, i) => [k, values[i]]));
 }
 
+export interface AnswerResult {
+  chapterId: string;
+  questionId: string;
+  correct: boolean;
+}
+
 export const store = {
+  async snapshot(pkg: string): Promise<Snapshot> {
+    const all = await entries(pkg);
+    return {
+      settings: all[key.settings(pkg)] as PlanSettings | undefined,
+      exercises: pick(all, `${pkg}|exercise|`),
+      quizzes: pick(all, `${pkg}|quiz|`),
+      opened: pick(all, `${pkg}|opened|`),
+      cards: pick(all, `${pkg}|card|`),
+      mistakes: pick(all, `${pkg}|mistake|`),
+    };
+  },
+
   getSettings: (pkg: string) => get<PlanSettings>(key.settings(pkg)),
   setSettings: (pkg: string, s: PlanSettings) => put(key.settings(pkg), s),
 
@@ -97,13 +144,37 @@ export const store = {
     return next;
   },
 
+  /** Merkt sich das erste Öffnen eines Kapitels; ab dann sind seine Merkkarten fällig. */
+  async markOpened(pkg: string, chapterId: string, at: string): Promise<void> {
+    if (await get(key.opened(pkg, chapterId))) return;
+    await put(key.opened(pkg, chapterId), { at } satisfies OpenedState);
+  },
+  async reviewCard(pkg: string, cardKey: string, known: boolean, today: string): Promise<CardState> {
+    const next = nextCardState(await get<CardState>(key.card(pkg, cardKey)), known, today);
+    await put(key.card(pkg, cardKey), next);
+    return next;
+  },
+  /** Bucht Antworten in den Fehlerkorb: falsche hinein, zwei richtige in Folge wieder hinaus. */
+  async recordAnswers(pkg: string, results: AnswerResult[], now: string): Promise<void> {
+    const d = await db();
+    const tx = d.transaction('kv', 'readwrite');
+    for (const r of results) {
+      const k = key.mistake(pkg, mistakeKey(r.chapterId, r.questionId));
+      const next = applyAnswer((await tx.store.get(k)) as MistakeState | undefined, r.correct, r, now);
+      if (next) await tx.store.put(next, k);
+      else await tx.store.delete(k);
+    }
+    await tx.done;
+    notify();
+  },
+
   async exportProgress(pkg: string): Promise<ExportFile> {
-    return { format: 'study-buddy-progress', version: 1, package: pkg, exportedAt: new Date().toISOString(), entries: await entries(pkg) };
+    return { format: 'study-buddy-progress', version: EXPORT_VERSION, package: pkg, exportedAt: new Date().toISOString(), entries: await entries(pkg) };
   },
   /** Ersetzt den Stand des Pakets durch den Export. Fremde Pakete bleiben unberührt. */
   async importProgress(pkg: string, file: unknown): Promise<number> {
     const f = file as Partial<ExportFile>;
-    if (f?.format !== 'study-buddy-progress' || f.version !== 1 || typeof f.entries !== 'object' || !f.entries) {
+    if (f?.format !== 'study-buddy-progress' || !IMPORTABLE_VERSIONS.includes(f.version as number) || typeof f.entries !== 'object' || !f.entries) {
       throw new Error('Datei ist kein study-buddy-Export.');
     }
     if (f.package !== pkg) throw new Error(`Export gehört zu Paket „${f.package}“, geöffnet ist „${pkg}“.`);

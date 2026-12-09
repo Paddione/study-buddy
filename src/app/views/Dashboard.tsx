@@ -1,11 +1,14 @@
 import { nextItem } from '../../planner/planner';
 import { RouteTrace } from '../components/RouteTrace';
 import { daysBetween, fmtDate, hours, pct } from '../format';
+import { useReview } from '../review-data';
 import { href } from '../router';
 import { useApp } from '../state';
 
 export function Dashboard() {
-  const { manifest, exercises, exerciseState, quizzes, plan, planError, settings, chapterStatus, today } = useApp();
+  const { manifest, exercises, exerciseState, quizzes, mistakes, plan, planError, settings, chapterStatus, today } = useApp();
+  const review = useReview();
+  const mistakeCount = Object.keys(mistakes).length;
   const passed = manifest.chapters.filter((c) => chapterStatus(c.id) === 'bestanden').length;
   const solved = exercises.filter((e) => exerciseState[e.id]?.status === 'geloest').length;
   const attempts = Object.values(quizzes).filter((q) => q.attempts.length);
@@ -57,6 +60,31 @@ export function Dashboard() {
         ) : (
           <p>Alle Kapitel bestanden. Wiederhole schwache Übungen in der <a href={href('uebungen')}>Übungsliste</a>.</p>
         )}
+      </section>
+
+      <section className="review-summary" aria-labelledby="review-h">
+        <h2 id="review-h">Wiederholung</h2>
+        <div className="review-strip">
+          <dl>
+            <div>
+              <dt>Merkkarten fällig</dt>
+              <dd data-testid="due-cards">{review.ready ? review.due.length : '…'}</dd>
+            </div>
+            <div>
+              <dt>Fehlerkorb</dt>
+              <dd data-testid="mistake-count">
+                {mistakeCount} {mistakeCount === 1 ? 'Frage' : 'Fragen'}
+              </dd>
+            </div>
+          </dl>
+          {review.ready && review.due.length + review.questions.length > 0 ? (
+            <a className="btn btn-primary" href={href('wiederholung')}>
+              Wiederholungsrunde starten
+            </a>
+          ) : (
+            <p className="review-none">{review.ready ? 'Heute ist nichts fällig. Öffne ein Kapitel, dann kommen seine Merkkarten in den Kasten.' : ''}</p>
+          )}
+        </div>
       </section>
 
       <section className="stats" aria-label="Fortschritt">

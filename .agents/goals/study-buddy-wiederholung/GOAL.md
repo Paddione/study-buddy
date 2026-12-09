@@ -31,3 +31,4 @@ Gelerntes bleibt hängen: Merkkarten werden nach Wiederholungsabständen (Leitne
 
 ## Abhängigkeiten
 - Keine.
+- plan_refs: [.agents/plans/study-buddy-wiederholung/tasks.md]

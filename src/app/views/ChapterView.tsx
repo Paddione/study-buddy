@@ -8,7 +8,8 @@ import { ChapterBadge } from '../components/Status';
 import { assetUrl, loadChapter, loadGenerated } from '../data';
 import { pct } from '../format';
 import { href, navigate } from '../router';
-import { useApp } from '../state';
+import { todayIso, useApp } from '../state';
+import { store } from '../store';
 
 type Tab = 'erklaerung' | 'text' | 'karten';
 const TABS: [Tab, string][] = [
@@ -156,6 +157,11 @@ export function ChapterView({ id, tab }: { id: string; tab: Tab }) {
   const [gen, setGen] = useState<GeneratedChapter | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const ref = manifest.chapters.find((c) => c.id === id);
+
+  // Ab dem ersten Öffnen sind die Merkkarten des Kapitels in der Wiederholung fällig.
+  useEffect(() => {
+    if (manifest.chapters.some((c) => c.id === id)) void store.markOpened(pkg, id, todayIso());
+  }, [pkg, id, manifest]);
 
   useEffect(() => {
     setChapter(null);

@@ -1,0 +1,228 @@
+import { useEffect, useRef, useState } from 'react';
+import type { QuizQuestion } from '../../schema/package';
+import { BOX_INTERVALS, buildRound } from '../../review/review';
+import { QuizFeedback, QuizQuestionField, hasAnswer } from '../components/QuizQuestion';
+import { isCorrect, type QuizAnswer } from '../grading';
+import { useReview, type ReviewData } from '../review-data';
+import { href } from '../router';
+import { todayIso, useApp } from '../state';
+import { store } from '../store';
+
+type Item =
+  | { kind: 'card'; key: string; chapterId: string; chapterTitle: string; front: string; back: string; box: number }
+  | { kind: 'question'; key: string; chapterId: string; chapterTitle: string; question: QuizQuestion };
+
+interface Outcome {
+  kind: Item['kind'];
+  ok: boolean;
+}
+
+const days = (n: number) => (n === 1 ? '1 Tag' : `${n} Tage`);
+
+/** Karteikasten: fünf Fächer mit ihren Abständen, dazu neue Karten und der Fehlerkorb. */
+function LeitnerBoxes({ data, mistakes }: { data: ReviewData; mistakes: number }) {
+  return (
+    <section className="leitner" aria-labelledby="leitner-h">
+      <h2 id="leitner-h">Karteikasten</h2>
+      <ol className="leitner-boxes">
+        <li className="leitner-box leitner-new">
+          <span className="leitner-name">Neu</span>
+          <span className="leitner-count">{data.fresh}</span>
+          <span className="leitner-gap">sofort fällig</span>
+        </li>
+        {BOX_INTERVALS.map((gap, i) => (
+          <li key={gap} className="leitner-box">
+            <span className="leitner-name">Fach {i + 1}</span>
+            <span className="leitner-count">{data.boxes[i]}</span>
+            <span className="leitner-gap">alle {days(gap)}</span>
+          </li>
+        ))}
+        <li className="leitner-box leitner-basket">
+          <span className="leitner-name">Fehlerkorb</span>
+          <span className="leitner-count">{mistakes}</span>
+          <span className="leitner-gap">raus nach 2 × richtig</span>
+        </li>
+      </ol>
+    </section>
+  );
+}
+
+function CardStep({ item, onDone }: { item: Extract<Item, { kind: 'card' }>; onDone: (known: boolean) => void }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="review-card">
+      <div className={`flashcard review-flash${shown ? ' flipped' : ''}`}>
+        <span className="flash-side">Merkkarte, Fach {item.box}</span>
+        <p className="flash-text">{item.front}</p>
+        {shown && (
+          <p className="flash-text review-back" role="status">
+            {item.back}
+          </p>
+        )}
+      </div>
+      <div className="form-actions">
+        {!shown ? (
+          <button type="button" className="btn btn-primary" onClick={() => setShown(true)}>
+            Antwort zeigen
+          </button>
+        ) : (
+          <>
+            <button type="button" className="btn btn-pass" onClick={() => onDone(true)}>
+              Gewusst
+            </button>
+            <button type="button" className="btn btn-quiet" onClick={() => onDone(false)}>
+              Nicht gewusst
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function QuestionStep({ item, onDone }: { item: Extract<Item, { kind: 'question' }>; onDone: (correct: boolean) => void }) {
+  const [answer, setAnswer] = useState<QuizAnswer | undefined>();
+  const [checked, setChecked] = useState(false);
+  const correct = isCorrect(item.question, answer);
+  return (
+    <form
+      className="quiz-card"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!checked) setChecked(true);
+        else onDone(correct);
+      }}
+    >
+      <p className="flash-side">Frage aus dem Fehlerkorb</p>
+      <QuizQuestionField q={item.question} answer={answer} setAnswer={setAnswer} checked={checked} />
+      {checked && <QuizFeedback q={item.question} correct={correct} onSelfMark={() => answer?.type === 'short' && setAnswer({ ...answer, selfMarkedCorrect: true })} />}
+      <div className="form-actions">
+        <button type="submit" className="btn btn-primary" disabled={!checked && !hasAnswer(answer)}>
+          {checked ? 'Weiter' : 'Antwort prüfen'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function ReviewView() {
+  const { pkg, manifest, mistakes } = useApp();
+  const data = useReview();
+  const [round, setRound] = useState<Item[] | null>(null);
+  const [step, setStep] = useState(0);
+  const [outcomes, setOutcomes] = useState<Outcome[]>([]);
+  const headRef = useRef<HTMLHeadingElement>(null);
+
+  // Die Runde wird einmal zusammengestellt und bleibt stehen, auch wenn sich der Stand beim Beantworten ändert.
+  useEffect(() => {
+    if (round || !data.ready) return;
+    const chapters = manifest.chapters.map((c) => ({ id: c.id, core: c.coreTopics.length > 0 }));
+    const title = (id: string) => manifest.chapters.find((c) => c.id === id)?.title ?? id;
+    const items = buildRound({ cards: data.due, questions: data.questions, chapters }).flatMap((r): Item[] => {
+      if (r.kind === 'card') {
+        const card = data.gens[r.chapterId]?.flashcards[r.index];
+        const box = data.due.find((d) => d.key === r.key)?.box ?? 1;
+        return card ? [{ kind: 'card', key: r.key, chapterId: r.chapterId, chapterTitle: title(r.chapterId), front: card.front, back: card.back, box }] : [];
+      }
+      const q = data.questions.find((x) => x.key === r.key);
+      return q ? [{ kind: 'question', key: r.key, chapterId: r.chapterId, chapterTitle: title(r.chapterId), question: q.question }] : [];
+    });
+    setRound(items);
+  }, [round, data, manifest]);
+
+  useEffect(() => {
+    if (step > 0) headRef.current?.focus();
+  }, [step]);
+
+  const finish = async (item: Item, ok: boolean) => {
+    if (item.kind === 'card') await store.reviewCard(pkg, item.key, ok, todayIso());
+    else await store.recordAnswers(pkg, [{ chapterId: item.chapterId, questionId: item.question.id, correct: ok }], todayIso());
+    setOutcomes((o) => [...o, { kind: item.kind, ok }]);
+    setStep((s) => s + 1);
+  };
+
+  const restart = () => {
+    setRound(null);
+    setStep(0);
+    setOutcomes([]);
+  };
+
+  const mistakeCount = Object.keys(mistakes).length;
+  if (!round) return <p className="loading">Wiederholung wird zusammengestellt …</p>;
+
+  if (!round.length) {
+    return (
+      <div className="page review">
+        <header className="page-head">
+          <h1>Wiederholung</h1>
+          <p className="lede">Heute ist nichts fällig.</p>
+        </header>
+        <p className="review-explain">
+          Merkkarten eines Kapitels kommen in den Kasten, sobald du das Kapitel öffnest. Falsch beantwortete Quizfragen landen im Fehlerkorb und bleiben dort, bis du sie zweimal hintereinander richtig beantwortest.
+        </p>
+        <LeitnerBoxes data={data} mistakes={mistakeCount} />
+        <p>
+          <a href={href()}>Zur Übersicht</a>
+        </p>
+      </div>
+    );
+  }
+
+  if (step >= round.length) {
+    const cards = outcomes.filter((o) => o.kind === 'card');
+    const qs = outcomes.filter((o) => o.kind === 'question');
+    const more = data.ready && data.due.length + data.questions.length > 0;
+    return (
+      <div className="page review">
+        <header className="page-head">
+          <p className="crumb">Wiederholung</p>
+          <h1 ref={headRef} tabIndex={-1}>
+            Runde beendet
+          </h1>
+          <p className="lede" role="status">
+            {cards.length > 0 && `${cards.filter((o) => o.ok).length} von ${cards.length} Karten gewusst. `}
+            {qs.length > 0 && `${qs.filter((o) => o.ok).length} von ${qs.length} Fragen richtig. `}
+            Im Fehlerkorb {mistakeCount === 1 ? 'liegt 1 Frage' : `liegen ${mistakeCount} Fragen`}.
+          </p>
+        </header>
+        <LeitnerBoxes data={data} mistakes={mistakeCount} />
+        <div className="form-actions">
+          {more && (
+            <button type="button" className="btn btn-primary" onClick={restart}>
+              Neue Runde
+            </button>
+          )}
+          <a className={`btn ${more ? 'btn-quiet' : 'btn-primary'}`} href={href()}>
+            Zur Übersicht
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  const item = round[step];
+  return (
+    <div className="page review">
+      <header className="page-head">
+        <p className="crumb">
+          Wiederholung: <a href={href('kapitel', item.chapterId)}>{item.chapterTitle}</a>
+        </p>
+        <h1 ref={headRef} tabIndex={-1}>
+          {item.kind === 'card' ? 'Karte' : 'Frage'} {step + 1} von {round.length}
+        </h1>
+        <ol className="quiz-progress" aria-label="Fortschritt der Runde">
+          {round.map((r, n) => (
+            <li key={r.key} className={n < step ? (outcomes[n]?.ok ? 'right' : 'wrong') : n === step ? 'current' : ''} aria-current={n === step ? 'step' : undefined}>
+              <span className="sr-only">
+                {r.kind === 'card' ? 'Karte' : 'Frage'} {n + 1}
+                {n < step ? (outcomes[n]?.ok ? ', richtig' : ', falsch') : ''}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </header>
+      {item.kind === 'card' ? <CardStep key={item.key} item={item} onDone={(ok) => void finish(item, ok)} /> : <QuestionStep key={item.key} item={item} onDone={(ok) => void finish(item, ok)} />}
+      <LeitnerBoxes data={data} mistakes={mistakeCount} />
+    </div>
+  );
+}

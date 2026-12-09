@@ -1506,6 +1506,134 @@ textarea:focus-visible {
   margin-bottom: 0.25rem;
 }
 
+/* ---------- Wiederholung ---------- */
+
+.review-summary {
+  max-width: 50rem;
+  margin-bottom: 2.25rem;
+}
+
+.review-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: 0.9rem 1.1rem;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-m);
+  box-shadow: 6px 6px 0 var(--signal-soft);
+}
+
+.review-strip dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2.5rem;
+  margin: 0;
+}
+
+.review-strip dt {
+  color: var(--ink-soft);
+}
+
+.review-strip dd {
+  margin: 0.1rem 0 0;
+  font-size: var(--step-2);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.review-none {
+  margin: 0;
+  max-width: 26rem;
+  color: var(--ink-soft);
+}
+
+.review-explain {
+  max-width: var(--measure);
+}
+
+.review-card {
+  max-width: 44rem;
+}
+
+.review-flash {
+  min-height: 12rem;
+  cursor: default;
+}
+
+.review-flash p {
+  margin: 0;
+}
+
+.review-back {
+  padding-top: 0.75rem;
+  border-top: 1px solid rgb(255 255 255 / 0.35);
+}
+
+.btn-pass {
+  background: var(--pass);
+  color: #fff;
+}
+
+.btn-pass:hover {
+  background: #0f5c39;
+}
+
+.leitner {
+  max-width: 50rem;
+  margin-top: 2.5rem;
+}
+
+.leitner h2 {
+  font-size: var(--step-1);
+}
+
+.leitner-boxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--line);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+}
+
+.leitner-box {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.6rem 0.75rem;
+  background: #fff;
+}
+
+.leitner-name {
+  font-size: var(--step--1);
+  font-weight: 700;
+}
+
+.leitner-count {
+  font-size: var(--step-2);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.leitner-gap {
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+
+.leitner-new {
+  background: var(--signal-soft);
+}
+
+.leitner-basket {
+  background: var(--fail-soft);
+}
+
 /* ---------- Einstellungen ---------- */
 
 .settings section {
@@ -1659,6 +1787,14 @@ textarea:focus-visible {
 
   .status-switch {
     flex-wrap: wrap;
+  }
+
+  .leitner-boxes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .leitner-basket {
+    grid-column: 1 / -1;
   }
 }
 

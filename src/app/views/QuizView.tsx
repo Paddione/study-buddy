@@ -1,49 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { GeneratedChapter, QuizQuestion } from '../../schema/package';
+import type { GeneratedChapter } from '../../schema/package';
 import { PASS_THRESHOLD } from '../../schema/package';
 import { loadGenerated } from '../data';
 import { pct } from '../format';
+import { QuizFeedback, QuizQuestionField, hasAnswer as answered } from '../components/QuizQuestion';
 import { isCorrect, score, type QuizAnswer } from '../grading';
 import { href } from '../router';
-import { useApp } from '../state';
+import { todayIso, useApp } from '../state';
 import { store } from '../store';
-
-function Question({ q, answer, setAnswer, checked }: { q: QuizQuestion; answer: QuizAnswer | undefined; setAnswer: (a: QuizAnswer) => void; checked: boolean }) {
-  if (q.type === 'mc') {
-    const multi = q.correct.length > 1;
-    const selected = answer?.type === 'mc' ? answer.selected : [];
-    return (
-      <fieldset className="mc" disabled={checked}>
-        <legend className="q-text">{q.question}</legend>
-        {multi && <p className="q-hint">Mehrere Antworten sind richtig.</p>}
-        {q.options.map((o, i) => {
-          const isSel = selected.includes(i);
-          const state = checked ? (q.correct.includes(i) ? 'right' : isSel ? 'wrong' : '') : '';
-          return (
-            <label key={i} className={`mc-option ${state}`}>
-              <input
-                type={multi ? 'checkbox' : 'radio'}
-                name={`q-${q.id}`}
-                checked={isSel}
-                onChange={() => setAnswer({ type: 'mc', selected: multi ? (isSel ? selected.filter((x) => x !== i) : [...selected, i]) : [i] })}
-              />
-              <span>{o}</span>
-            </label>
-          );
-        })}
-      </fieldset>
-    );
-  }
-  const text = answer?.type === 'short' ? answer.text : '';
-  return (
-    <div className="short">
-      <label className="q-text" htmlFor={`q-${q.id}`}>
-        {q.question}
-      </label>
-      <input id={`q-${q.id}`} type="text" autoComplete="off" value={text} disabled={checked} onChange={(e) => setAnswer({ type: 'short', text: e.target.value })} />
-    </div>
-  );
-}
 
 export function QuizView({ chapterId }: { chapterId: string }) {
   const { pkg, manifest, quizzes } = useApp();
@@ -65,12 +29,13 @@ export function QuizView({ chapterId }: { chapterId: string }) {
   const q = questions[i];
   const isChecked = !!checked[q?.id];
   const correct = q ? isCorrect(q, answers[q.id]) : false;
-  const hasAnswer = q && answers[q.id] && (answers[q.id].type === 'mc' ? (answers[q.id] as { selected: number[] }).selected.length > 0 : (answers[q.id] as { text: string }).text.trim().length > 0);
+  const hasAnswer = q && answered(answers[q.id]);
 
   const finish = async () => {
     const s = score(questions, answers);
     const c = questions.filter((x) => isCorrect(x, answers[x.id])).length;
     await store.addQuizAttempt(pkg, chapterId, { date: new Date().toISOString(), score: s, correct: c, total: questions.length });
+    await store.recordAnswers(pkg, questions.map((x) => ({ chapterId, questionId: x.id, correct: isCorrect(x, answers[x.id]) })), todayIso());
     setFinished({ score: s, correct: c, total: questions.length });
   };
 
@@ -159,20 +124,8 @@ export function QuizView({ chapterId }: { chapterId: string }) {
           else void finish();
         }}
       >
-        <Question q={q} answer={answers[q.id]} setAnswer={(a) => setAnswers((x) => ({ ...x, [q.id]: a }))} checked={isChecked} />
-        {isChecked && (
-          <div className={`feedback ${correct ? 'right' : 'wrong'}`} role="status">
-            <p className="feedback-verdict">{correct ? 'Richtig.' : 'Nicht ganz.'}</p>
-            {q.type === 'short' && !correct && <p>Erwartet wird zum Beispiel: {q.accepted.join(', ')}</p>}
-            <p>{q.explanation}</p>
-            <p className="q-ref">Im Heft: Abschnitt {q.sectionRef}</p>
-            {q.type === 'short' && !correct && (
-              <button type="button" className="btn btn-quiet" onClick={() => setAnswers((x) => ({ ...x, [q.id]: { ...(x[q.id] as { type: 'short'; text: string }), selfMarkedCorrect: true } }))}>
-                Meine Antwort war sinngemäß richtig
-              </button>
-            )}
-          </div>
-        )}
+        <QuizQuestionField q={q} answer={answers[q.id]} setAnswer={(a) => setAnswers((x) => ({ ...x, [q.id]: a }))} checked={isChecked} />
+        {isChecked && <QuizFeedback q={q} correct={correct} onSelfMark={() => setAnswers((x) => ({ ...x, [q.id]: { ...(x[q.id] as { type: 'short'; text: string }), selfMarkedCorrect: true } }))} />}
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={!isChecked && !hasAnswer}>
             {!isChecked ? 'Antwort prüfen' : i + 1 < questions.length ? 'Nächste Frage' : 'Abfrage abschließen'}

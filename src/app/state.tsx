@@ -3,7 +3,7 @@ import type { Exercise, Manifest } from '../schema/package';
 import { PASS_THRESHOLD } from '../schema/package';
 import { buildPlan, PlanError, type Plan } from '../planner/planner';
 import { loadExercises, loadIndex, loadManifest } from './data';
-import { store, type ExerciseState, type PlanSettings, type QuizState } from './store';
+import { store, type CardState, type ExerciseState, type MistakeState, type OpenedState, type PlanSettings, type QuizState } from './store';
 
 export type ChapterStatus = 'bestanden' | 'begonnen' | 'offen';
 
@@ -13,6 +13,9 @@ export interface AppState {
   exercises: Exercise[];
   exerciseState: Record<string, ExerciseState>;
   quizzes: Record<string, QuizState>;
+  opened: Record<string, OpenedState>;
+  cards: Record<string, CardState>;
+  mistakes: Record<string, MistakeState>;
   settings: PlanSettings | undefined;
   plan: Plan | null;
   planError: string | null;
@@ -39,6 +42,9 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [exerciseState, setExerciseState] = useState<Record<string, ExerciseState>>({});
   const [quizzes, setQuizzes] = useState<Record<string, QuizState>>({});
+  const [opened, setOpened] = useState<Record<string, OpenedState>>({});
+  const [cards, setCards] = useState<Record<string, CardState>>({});
+  const [mistakes, setMistakes] = useState<Record<string, MistakeState>>({});
   const [settings, setSettings] = useState<PlanSettings | undefined>();
   const [loaded, setLoaded] = useState(false);
 
@@ -63,12 +69,15 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
   const refresh = useCallback(async () => {
     if (!pkg) return;
     const mine = ++seq.current;
-    const [ex, qz, st] = await Promise.all([store.getExercises(pkg), store.getQuizzes(pkg), store.getSettings(pkg)]);
+    const snap = await store.snapshot(pkg);
     // Nur das jüngste Lesen übernehmen, sonst überschreibt ein langsamer alter Stand einen neueren.
     if (mine !== seq.current) return;
-    setExerciseState(ex);
-    setQuizzes(qz);
-    setSettings(st);
+    setExerciseState(snap.exercises);
+    setQuizzes(snap.quizzes);
+    setOpened(snap.opened);
+    setCards(snap.cards);
+    setMistakes(snap.mistakes);
+    setSettings(snap.settings);
     setLoaded(true);
   }, [pkg]);
 
@@ -105,8 +114,8 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
         planError = e instanceof PlanError ? e.message : String(e);
       }
     }
-    return { pkg: load.pkg, manifest: load.manifest, exercises: load.exercises, exerciseState, quizzes, settings, plan, planError, chapterStatus, today };
-  }, [load, exerciseState, quizzes, settings, today]);
+    return { pkg: load.pkg, manifest: load.manifest, exercises: load.exercises, exerciseState, quizzes, opened, cards, mistakes, settings, plan, planError, chapterStatus, today };
+  }, [load, exerciseState, quizzes, opened, cards, mistakes, settings, today]);
 
   if (load.status !== 'ready') return <>{fallback(load.status === 'error' ? { status: 'error', message: load.message } : { status: load.status })}</>;
   if (!loaded || !value) return <>{fallback({ status: 'loading' })}</>;
