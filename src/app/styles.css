@@ -1634,6 +1634,341 @@ textarea:focus-visible {
   background: var(--fail-soft);
 }
 
+/* ---------- Probeklausur ---------- */
+
+.exam-start,
+.exam-weights,
+.exam-past,
+.exam-topics {
+  max-width: 50rem;
+  margin-bottom: 2.25rem;
+}
+
+.exam-lengths {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.exam-lengths legend {
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.exam-length {
+  position: relative;
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.8rem 1rem 0.8rem 2.6rem;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+
+.exam-length input {
+  position: absolute;
+  left: 1rem;
+  top: 1.05rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--signal);
+}
+
+.exam-length:has(input:checked) {
+  border-color: var(--ink);
+  box-shadow: 5px 5px 0 var(--signal-soft);
+}
+
+.exam-length-name {
+  font-weight: 700;
+}
+
+.exam-length-meta {
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.exam-weights ul,
+.exam-past ul,
+.exam-topics ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.exam-weights li {
+  display: grid;
+  grid-template-columns: minmax(10rem, 18rem) 1fr 3.5rem;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.35rem 0;
+}
+
+.weight-bar,
+.topic-meter {
+  display: block;
+  height: 10px;
+  background: var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.weight-bar span,
+.topic-meter span {
+  display: block;
+  height: 100%;
+  background: var(--signal);
+}
+
+.weight-share {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.exam-past li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.exam-past li span {
+  color: var(--ink-soft);
+}
+
+.exam-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  max-width: 44rem;
+}
+
+.exam-clock {
+  display: grid;
+  justify-items: end;
+  padding: 0.4rem 0.9rem;
+  background: var(--ink);
+  color: #fff;
+  border-radius: var(--radius-s);
+}
+
+.exam-clock-label {
+  font-size: var(--step--1);
+  opacity: 0.85;
+}
+
+.exam-clock-time {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: var(--step-2);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.exam-clock-low {
+  background: var(--caution-soft);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--caution-line);
+}
+
+.exam-nav ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  max-width: 44rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.exam-nav-btn {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.exam-nav-btn.ex {
+  border-radius: var(--radius-s);
+}
+
+.exam-nav-btn.done {
+  border-color: var(--signal);
+  background: var(--signal-soft);
+}
+
+.exam-nav-btn[aria-current='step'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.exam-card .exercise-question {
+  font-family: var(--read);
+}
+
+.exam-pager {
+  justify-content: space-between;
+}
+
+.exam-submit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  max-width: 44rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 2px solid var(--ink);
+}
+
+.exam-submit p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.grade-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 50rem;
+}
+
+.grade-item {
+  padding: 1.25rem 0 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.grade-item h2 {
+  font-size: var(--step-1);
+}
+
+.grade-compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.grade-compare .exercise-solution {
+  margin-top: 0;
+}
+
+.grade-label {
+  margin: 0 0 0.3rem;
+  font-family: var(--ui);
+  font-weight: 700;
+}
+
+.grade-own {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  white-space: pre-wrap;
+}
+
+.grade-switch {
+  flex-wrap: wrap;
+}
+
+.grade-voll input:checked + span {
+  background: var(--pass);
+  border-color: var(--pass);
+  color: #fff;
+}
+
+.grade-teilweise input:checked + span {
+  background: var(--caution-line);
+  border-color: var(--caution-line);
+  color: var(--ink);
+}
+
+.grade-nicht input:checked + span {
+  background: var(--fail);
+  border-color: var(--fail);
+  color: #fff;
+}
+
+.exam-verdict {
+  display: inline-block;
+  margin: 0 0 2rem;
+  padding: 0.4rem 0.9rem;
+  font-weight: 700;
+  border-left: 5px solid;
+}
+
+.verdict-ok {
+  --verdict: var(--pass);
+  --verdict-soft: var(--pass-soft);
+}
+
+.verdict-mid {
+  --verdict: var(--caution-line);
+  --verdict-soft: var(--caution-soft);
+}
+
+.verdict-low {
+  --verdict: var(--fail);
+  --verdict-soft: var(--fail-soft);
+}
+
+.exam-verdict {
+  border-color: var(--verdict);
+  background: var(--verdict-soft);
+}
+
+.topic-result {
+  padding: 0.8rem 0 0.9rem 0.9rem;
+  border-left: 4px solid var(--verdict);
+  border-bottom: 1px solid var(--line);
+}
+
+.topic-result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.4rem;
+}
+
+.topic-verdict {
+  font-weight: 700;
+  padding: 0 0.45rem;
+  background: var(--verdict-soft);
+  border-radius: var(--radius-s);
+}
+
+.topic-score {
+  margin-left: auto;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.topic-meter span {
+  background: var(--verdict);
+}
+
+.topic-links {
+  margin: 0.5rem 0 0;
+}
+
 /* ---------- Einstellungen ---------- */
 
 .settings section {
@@ -1795,6 +2130,20 @@ textarea:focus-visible {
 
   .leitner-basket {
     grid-column: 1 / -1;
+  }
+
+  .exam-weights li {
+    grid-template-columns: 1fr 3.5rem;
+  }
+
+  .weight-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .topic-score {
+    margin-left: 0;
+    flex-basis: 100%;
   }
 }
 

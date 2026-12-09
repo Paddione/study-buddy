@@ -2,6 +2,7 @@ import { href, useRoute } from './router';
 import { AppProvider, useApp } from './state';
 import { ChapterView } from './views/ChapterView';
 import { Dashboard } from './views/Dashboard';
+import { ExamView } from './views/ExamView';
 import { ExerciseDetail, ExercisesView } from './views/ExercisesView';
 import { PlanView } from './views/PlanView';
 import { QuizView } from './views/QuizView';
@@ -12,6 +13,7 @@ const NAV: [string, string, string][] = [
   ['', 'Übersicht', href()],
   ['plan', 'Lernplan', href('plan')],
   ['wiederholung', 'Wiederholung', href('wiederholung')],
+  ['probeklausur', 'Probeklausur', href('probeklausur')],
   ['uebungen', 'Übungen', href('uebungen')],
   ['einstellungen', 'Einstellungen', href('einstellungen')],
 ];
@@ -23,6 +25,7 @@ function Shell() {
   let view;
   if (section === 'plan') view = <PlanView />;
   else if (section === 'wiederholung') view = <ReviewView />;
+  else if (section === 'probeklausur') view = <ExamView key={a ?? ''} id={a} />;
   else if (section === 'uebungen') view = a ? <ExerciseDetail id={a} /> : <ExercisesView query={query} />;
   else if (section === 'einstellungen') view = <SettingsView />;
   else if (section === 'kapitel' && a && b === 'quiz') view = <QuizView chapterId={a} />;

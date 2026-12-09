@@ -31,3 +31,4 @@ Eine Probeklausur simuliert die Prüfung: Fragen und Original-Übungen aus allen
 
 ## Abhängigkeiten
 - `study-buddy-wiederholung` (Fehlerkorb).
+- plan_refs: [.agents/plans/study-buddy-probeklausur/tasks.md]

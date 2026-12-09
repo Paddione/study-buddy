@@ -1,7 +1,30 @@
 import { openDB, type IDBPDatabase } from 'idb';
 import { applyAnswer, mistakeKey, reviewCard as nextCardState, type CardState, type MistakeState } from '../review/review';
 
+import type { ExamItem, ExamLength, Outcome, SelfGrade } from '../exam/exam';
+import type { QuizAnswer } from './grading';
+
 export type { CardState, MistakeState } from '../review/review';
+
+/** Ein Probeklausur-Versuch. `phase`: läuft → bewerten (Selbstbewertung der Übungen) → fertig. */
+export interface ExamAttempt {
+  id: string;
+  seed: number;
+  length: ExamLength;
+  minutes: number;
+  startedAt: string;
+  endsAt: string;
+  items: ExamItem[];
+  answers: Record<string, QuizAnswer>;
+  texts: Record<string, string>;
+  grades: Record<string, SelfGrade>;
+  /** bei Abgabe festgehaltene Bewertung der Fragen und Übungen */
+  outcomes: Record<string, Outcome>;
+  phase: 'laeuft' | 'bewerten' | 'fertig';
+  submittedAt?: string;
+  timedOut?: boolean;
+  score?: { points: number; max: number; ratio: number };
+}
 
 export type ExerciseStatus = 'offen' | 'versucht' | 'unsicher' | 'geloest';
 export const STATUS_LABEL: Record<ExerciseStatus, string> = { offen: 'Offen', versucht: 'Versucht', unsicher: 'Unsicher', geloest: 'Gelöst' };
@@ -65,6 +88,7 @@ const key = {
   opened: (pkg: string, chapterId: string) => `${pkg}|opened|${chapterId}`,
   card: (pkg: string, cardKey: string) => `${pkg}|card|${cardKey}`,
   mistake: (pkg: string, mistakeKey: string) => `${pkg}|mistake|${mistakeKey}`,
+  exam: (pkg: string, id: string) => `${pkg}|exam|${id}`,
 };
 
 export interface OpenedState {
@@ -79,6 +103,7 @@ export interface Snapshot {
   opened: Record<string, OpenedState>;
   cards: Record<string, CardState>;
   mistakes: Record<string, MistakeState>;
+  exams: Record<string, ExamAttempt>;
 }
 
 function pick<T>(all: Record<string, unknown>, prefix: string): Record<string, T> {
@@ -119,6 +144,7 @@ export const store = {
       opened: pick(all, `${pkg}|opened|`),
       cards: pick(all, `${pkg}|card|`),
       mistakes: pick(all, `${pkg}|mistake|`),
+      exams: pick(all, `${pkg}|exam|`),
     };
   },
 
@@ -167,6 +193,7 @@ export const store = {
     await tx.done;
     notify();
   },
+  saveExam: (pkg: string, attempt: ExamAttempt) => put(key.exam(pkg, attempt.id), attempt),
 
   async exportProgress(pkg: string): Promise<ExportFile> {
     return { format: 'study-buddy-progress', version: EXPORT_VERSION, package: pkg, exportedAt: new Date().toISOString(), entries: await entries(pkg) };

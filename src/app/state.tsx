@@ -3,7 +3,7 @@ import type { Exercise, Manifest } from '../schema/package';
 import { PASS_THRESHOLD } from '../schema/package';
 import { buildPlan, PlanError, type Plan } from '../planner/planner';
 import { loadExercises, loadIndex, loadManifest } from './data';
-import { store, type CardState, type ExerciseState, type MistakeState, type OpenedState, type PlanSettings, type QuizState } from './store';
+import { store, type CardState, type ExamAttempt, type ExerciseState, type MistakeState, type OpenedState, type PlanSettings, type QuizState } from './store';
 
 export type ChapterStatus = 'bestanden' | 'begonnen' | 'offen';
 
@@ -16,6 +16,7 @@ export interface AppState {
   opened: Record<string, OpenedState>;
   cards: Record<string, CardState>;
   mistakes: Record<string, MistakeState>;
+  exams: Record<string, ExamAttempt>;
   settings: PlanSettings | undefined;
   plan: Plan | null;
   planError: string | null;
@@ -45,6 +46,7 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
   const [opened, setOpened] = useState<Record<string, OpenedState>>({});
   const [cards, setCards] = useState<Record<string, CardState>>({});
   const [mistakes, setMistakes] = useState<Record<string, MistakeState>>({});
+  const [exams, setExams] = useState<Record<string, ExamAttempt>>({});
   const [settings, setSettings] = useState<PlanSettings | undefined>();
   const [loaded, setLoaded] = useState(false);
 
@@ -77,6 +79,7 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
     setOpened(snap.opened);
     setCards(snap.cards);
     setMistakes(snap.mistakes);
+    setExams(snap.exams);
     setSettings(snap.settings);
     setLoaded(true);
   }, [pkg]);
@@ -114,8 +117,8 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
         planError = e instanceof PlanError ? e.message : String(e);
       }
     }
-    return { pkg: load.pkg, manifest: load.manifest, exercises: load.exercises, exerciseState, quizzes, opened, cards, mistakes, settings, plan, planError, chapterStatus, today };
-  }, [load, exerciseState, quizzes, opened, cards, mistakes, settings, today]);
+    return { pkg: load.pkg, manifest: load.manifest, exercises: load.exercises, exerciseState, quizzes, opened, cards, mistakes, exams, settings, plan, planError, chapterStatus, today };
+  }, [load, exerciseState, quizzes, opened, cards, mistakes, exams, settings, today]);
 
   if (load.status !== 'ready') return <>{fallback(load.status === 'error' ? { status: 'error', message: load.message } : { status: load.status })}</>;
   if (!loaded || !value) return <>{fallback({ status: 'loading' })}</>;

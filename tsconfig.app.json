@@ -13,5 +13,5 @@
     "isolatedModules": true,
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo"
   },
-  "include": ["src/app", "src/schema", "src/planner", "src/review"]
+  "include": ["src/app", "src/schema", "src/planner", "src/review", "src/exam"]
 }
