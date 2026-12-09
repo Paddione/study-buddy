@@ -1,5 +1,6 @@
 import { ExerciseCard } from '../components/ExerciseCard';
 import { ExerciseBadge } from '../components/Status';
+import { useActiveTime } from '../activity';
 import { href, navigate } from '../router';
 import { useApp } from '../state';
 import { STATUS_LABEL, type ExerciseStatus } from '../store';
@@ -124,6 +125,7 @@ export function ExerciseDetail({ id }: { id: string }) {
   const { exercises, manifest } = useApp();
   const idx = exercises.findIndex((e) => e.id === id);
   const ex = exercises[idx];
+  useActiveTime(ex?.chapterId, 'uebung');
   if (!ex) return <p className="notice">Diese Aufgabe gibt es nicht. <a href={href('uebungen')}>Zur Übungsliste</a></p>;
   const ch = manifest.chapters.find((c) => c.id === ex.chapterId);
   const prev = exercises[idx - 1];

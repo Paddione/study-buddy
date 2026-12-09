@@ -19,6 +19,7 @@ Der Lernplan rechnet mit dem eigenen Lerntempo statt mit einer starren Annahme u
 - D3 Farbkodierung als Ampel mit Text und Symbol, nie Farbe allein: Mindestplan rot, ausreichend gelb/amber, vollumfänglich grün; Kontrast mindestens WCAG AA.
 - D4 Kalibrierung: Lesetempo in den Einstellungen (Standard 1000 Wörter/h). Die App misst die aktive Zeit in Kapitel-, Quiz- und Übungsansicht (nur sichtbarer Tab, Leerlauf über 5 min zählt nicht). Ab zwei abgeschlossenen Kapiteln ersetzt das gemessene Tempo die Annahme; die Einstellungen zeigen beide Werte.
 - D5 Der Planer wählt die höchste Stufe, die ins Budget passt, und plant sie; die anderen Stufen werden mit ihrem Stundenbedarf und den nötigen Stunden pro Woche daneben angezeigt.
+- D6 (2026-12-10) Umsetzungsparameter: Erklärung und Merkkarten 0,5 h je Kapitel, Probeklausur 1,5 h (60 min plus Selbstbewertung), Wiederholungsanteil 10 / 15 / 20 % je Stufe, Kernthemenfaktor 1,3 in allen Stufen. Leerlauf: Zeit zählt bis 5 min nach der letzten Bedienung, darüber nicht. Messwert gilt ab zwei bestandenen Kapiteln mit je mindestens 60 s Kapitelzeit, begrenzt auf 150 bis 6000 Wörter/h. Das Feld „Stunden pro Woche“ nimmt 0,1-h-Schritte an (vorher 0,5), damit jede Stufe einstellbar ist.
 
 ## Erfolgskriterien
 1. Stufen und Kalibrierung im Planer — Nachweis: Vitest `planner` erweitert und grün (Aufwand je Stufe streng steigend, Mindestplan enthält nur Kernthemen-Kapitel, gewählte Stufe = höchste passende, Fehlermeldung nur wenn selbst der Mindestplan nicht passt, gemessenes Tempo ersetzt Annahme ab zwei Kapiteln, bestehende 6 Tests weiter grün).
@@ -33,3 +34,4 @@ Der Lernplan rechnet mit dem eigenen Lerntempo statt mit einer starren Annahme u
 
 ## Abhängigkeiten
 - `study-buddy-probeklausur` (Probeklausur als Bestandteil des vollumfänglichen Plans).
+- plan_refs: [.agents/plans/study-buddy-plan-stufen/tasks.md]

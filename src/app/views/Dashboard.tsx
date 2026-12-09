@@ -1,12 +1,13 @@
 import { nextItem } from '../../planner/planner';
 import { RouteTrace } from '../components/RouteTrace';
+import { itemHref, itemLabel, TierLadder } from '../components/TierLadder';
 import { daysBetween, fmtDate, hours, pct } from '../format';
 import { useReview } from '../review-data';
 import { href } from '../router';
 import { useApp } from '../state';
 
 export function Dashboard() {
-  const { manifest, exercises, exerciseState, quizzes, mistakes, plan, planError, settings, chapterStatus, today } = useApp();
+  const { manifest, exercises, exerciseState, quizzes, mistakes, plan, planError, settings, chapterStatus, today, tiers, tierOptions } = useApp();
   const review = useReview();
   const mistakeCount = Object.keys(mistakes).length;
   const passed = manifest.chapters.filter((c) => chapterStatus(c.id) === 'bestanden').length;
@@ -15,7 +16,7 @@ export function Dashboard() {
   const avg = attempts.length ? attempts.reduce((a, q) => a + q.best, 0) / attempts.length : null;
   const todays = plan?.days.find((d) => d.date === today);
   const next = plan ? nextItem(plan, today) : null;
-  const current = (todays?.items.find((i) => i.kind === 'learn') ?? next?.item)?.chapterId ?? manifest.chapters.find((c) => chapterStatus(c.id) !== 'bestanden')?.id ?? null;
+  const current = (todays?.items.find((i) => i.kind === 'learn') ?? (next?.item.kind !== 'exam' ? next?.item : undefined))?.chapterId ?? manifest.chapters.find((c) => chapterStatus(c.id) !== 'bestanden')?.id ?? null;
   const daysLeft = settings ? daysBetween(today, settings.examDate) : null;
 
   return (
@@ -44,14 +45,16 @@ export function Dashboard() {
           <ul className="plan-items">
             {todays.items.map((i, n) => (
               <li key={n} className={`plan-item plan-${i.kind}`}>
-                <a href={href('kapitel', i.chapterId)}>{i.title}</a>
-                <span>{i.kind === 'learn' ? 'Lernen' : 'Wiederholen'}, {hours(i.hours)}</span>
+                <a href={itemHref(i)}>{i.title}</a>
+                <span>
+                  {itemLabel(i)}, {hours(i.hours)}
+                </span>
               </li>
             ))}
           </ul>
         ) : next ? (
           <p>
-            Heute ist kein Lerntag. Weiter geht es am {fmtDate(next.date)} mit <a href={href('kapitel', next.item.chapterId)}>{next.item.title}</a>.
+            Heute ist kein Lerntag. Weiter geht es am {fmtDate(next.date)} mit <a href={itemHref(next.item)}>{next.item.title}</a>.
           </p>
         ) : current ? (
           <p>
@@ -61,6 +64,13 @@ export function Dashboard() {
           <p>Alle Kapitel bestanden. Wiederhole schwache Übungen in der <a href={href('uebungen')}>Übungsliste</a>.</p>
         )}
       </section>
+
+      {tierOptions && settings && (
+        <section className="plan-tiers" aria-labelledby="dash-tiers-h">
+          <h2 id="dash-tiers-h">Planstufe</h2>
+          <TierLadder options={tierOptions} chosen={tiers?.chosen ?? null} budget={settings.hoursPerWeek} compact />
+        </section>
+      )}
 
       <section className="review-summary" aria-labelledby="review-h">
         <h2 id="review-h">Wiederholung</h2>

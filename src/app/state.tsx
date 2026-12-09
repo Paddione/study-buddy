@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Exercise, Manifest } from '../schema/package';
 import { PASS_THRESHOLD } from '../schema/package';
-import { buildPlan, PlanError, type Plan } from '../planner/planner';
+import { PlanError, planTiers, readingTempo, tierNeed, TIERS, WORDS_PER_HOUR, type Plan, type PlanInput, type Tempo, type TierOption, type TierPlan } from '../planner/planner';
+import { useActivityTracking } from './activity';
 import { loadExercises, loadIndex, loadManifest } from './data';
-import { store, type CardState, type ExamAttempt, type ExerciseState, type MistakeState, type OpenedState, type PlanSettings, type QuizState } from './store';
+import { store, type CardState, type ChapterTime, type ExamAttempt, type TempoSettings, type ExerciseState, type MistakeState, type OpenedState, type PlanSettings, type QuizState } from './store';
 
 export type ChapterStatus = 'bestanden' | 'begonnen' | 'offen';
 
@@ -17,7 +18,13 @@ export interface AppState {
   cards: Record<string, CardState>;
   mistakes: Record<string, MistakeState>;
   exams: Record<string, ExamAttempt>;
+  times: Record<string, ChapterTime>;
+  tempo: Tempo;
   settings: PlanSettings | undefined;
+  /** Stufen mit Bedarf und gewählter Stufe; `plan` ist der Plan der gewählten Stufe */
+  tiers: TierPlan | null;
+  /** Bedarf je Stufe, auch wenn keine Stufe passt */
+  tierOptions: TierOption[] | null;
   plan: Plan | null;
   planError: string | null;
   chapterStatus: (chapterId: string) => ChapterStatus;
@@ -47,6 +54,8 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
   const [cards, setCards] = useState<Record<string, CardState>>({});
   const [mistakes, setMistakes] = useState<Record<string, MistakeState>>({});
   const [exams, setExams] = useState<Record<string, ExamAttempt>>({});
+  const [times, setTimes] = useState<Record<string, ChapterTime>>({});
+  const [tempoSettings, setTempoSettings] = useState<TempoSettings | undefined>();
   const [settings, setSettings] = useState<PlanSettings | undefined>();
   const [loaded, setLoaded] = useState(false);
 
@@ -67,6 +76,7 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
   }, []);
 
   const pkg = load.status === 'ready' ? load.pkg : null;
+  useActivityTracking(pkg);
   const seq = useRef(0);
   const refresh = useCallback(async () => {
     if (!pkg) return;
@@ -80,6 +90,8 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
     setCards(snap.cards);
     setMistakes(snap.mistakes);
     setExams(snap.exams);
+    setTimes(snap.times);
+    setTempoSettings(snap.tempo);
     setSettings(snap.settings);
     setLoaded(true);
   }, [pkg]);
@@ -100,25 +112,40 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
       const touched = q?.attempts.length || load.exercises.some((e) => e.chapterId === id && exerciseState[e.id] && exerciseState[e.id].status !== 'offen');
       return touched ? 'begonnen' : 'offen';
     };
-    let plan: Plan | null = null;
+    const tempo = readingTempo(
+      tempoSettings?.wordsPerHour ?? WORDS_PER_HOUR,
+      load.manifest.chapters.map((c) => ({ wordCount: c.wordCount, seconds: times[c.id]?.kapitel ?? 0, done: chapterStatus(c.id) === 'bestanden' })),
+    );
+    let tiers: TierPlan | null = null;
+    let tierOptions: TierOption[] | null = null;
     let planError: string | null = null;
     if (settings) {
+      let input: PlanInput | null = null;
       try {
-        plan = buildPlan({
+        input = {
           today,
           examDate: settings.examDate,
           hoursPerWeek: settings.hoursPerWeek,
           studyDays: settings.studyDays,
-          chapters: load.manifest.chapters,
+          chapters: load.manifest.chapters.map((c) => ({ ...c, selfcheckCount: load.exercises.filter((e) => e.chapterId === c.id && e.kind === 'selfcheck').length })),
           done: load.manifest.chapters.filter((c) => chapterStatus(c.id) === 'bestanden').map((c) => c.id),
           scores: Object.fromEntries(Object.entries(quizzes).map(([k, v]) => [k, v.best])),
-        });
+          wordsPerHour: tempo.effective,
+          hasExam: true,
+        };
+        tiers = planTiers(input);
+        tierOptions = tiers.options;
       } catch (e) {
         planError = e instanceof PlanError ? e.message : String(e);
+        try {
+          if (input) tierOptions = TIERS.map((t) => tierNeed(input!, t));
+        } catch {
+          tierOptions = null;
+        }
       }
     }
-    return { pkg: load.pkg, manifest: load.manifest, exercises: load.exercises, exerciseState, quizzes, opened, cards, mistakes, exams, settings, plan, planError, chapterStatus, today };
-  }, [load, exerciseState, quizzes, opened, cards, mistakes, exams, settings, today]);
+    return { pkg: load.pkg, manifest: load.manifest, exercises: load.exercises, exerciseState, quizzes, opened, cards, mistakes, exams, times, tempo, settings, tiers, tierOptions, plan: tiers?.plan ?? null, planError, chapterStatus, today };
+  }, [load, exerciseState, quizzes, opened, cards, mistakes, exams, times, tempoSettings, settings, today]);
 
   if (load.status !== 'ready') return <>{fallback(load.status === 'error' ? { status: 'error', message: load.message } : { status: load.status })}</>;
   if (!loaded || !value) return <>{fallback({ status: 'loading' })}</>;

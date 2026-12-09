@@ -8,6 +8,7 @@ import { ChapterBadge } from '../components/Status';
 import { assetUrl, loadChapter, loadGenerated } from '../data';
 import { pct } from '../format';
 import { href, navigate } from '../router';
+import { useActiveTime } from '../activity';
 import { todayIso, useApp } from '../state';
 import { store } from '../store';
 
@@ -157,6 +158,8 @@ export function ChapterView({ id, tab }: { id: string; tab: Tab }) {
   const [gen, setGen] = useState<GeneratedChapter | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const ref = manifest.chapters.find((c) => c.id === id);
+
+  useActiveTime(ref?.id, 'kapitel');
 
   // Ab dem ersten Öffnen sind die Merkkarten des Kapitels in der Wiederholung fällig.
   useEffect(() => {

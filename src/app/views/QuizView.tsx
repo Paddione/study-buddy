@@ -6,6 +6,7 @@ import { pct } from '../format';
 import { QuizFeedback, QuizQuestionField, hasAnswer as answered } from '../components/QuizQuestion';
 import { isCorrect, score, type QuizAnswer } from '../grading';
 import { href } from '../router';
+import { useActiveTime } from '../activity';
 import { todayIso, useApp } from '../state';
 import { store } from '../store';
 
@@ -23,6 +24,7 @@ export function QuizView({ chapterId }: { chapterId: string }) {
   }, [pkg, chapterId]);
 
   const questions = useMemo(() => gen?.quiz ?? [], [gen]);
+  useActiveTime(ref?.id, 'quiz');
   if (gen === undefined) return <p className="loading">Wissensabfrage wird geladen …</p>;
   if (!gen || !ref) return <p className="notice">Für dieses Kapitel gibt es keine Wissensabfrage. <a href={href('kapitel', chapterId)}>Zum Kapitel</a></p>;
 

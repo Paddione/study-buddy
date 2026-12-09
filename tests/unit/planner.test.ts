@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPlan, chapterEffort, nextItem, PlanError, studyDates, type PlanChapter } from '../../src/planner/planner.js';
+import { buildPlan, chapterEffort, EXAM_HOURS, nextItem, PlanError, planTiers, readingTempo, studyDates, tierNeed, TIERS, WORDS_PER_HOUR, type PlanChapter } from '../../src/planner/planner.js';
 
 const chapters: PlanChapter[] = [
   { id: 'H1-K1', title: 'Einstieg', wordCount: 3000, exerciseCount: 6, coreTopics: [] },
@@ -58,5 +58,73 @@ describe('buildPlan', () => {
   it('berücksichtigt nur gewählte Lerntage', () => {
     const dates = studyDates('2027-01-04', '2027-01-11', [6, 0]);
     expect(dates).toEqual(['2027-01-09', '2027-01-10']);
+  });
+});
+
+describe('Planstufen', () => {
+  const tiered: PlanChapter[] = chapters.map((c, i) => ({ ...c, selfcheckCount: 2 + (i % 2) }));
+  const input = { ...base, chapters: tiered, hasExam: true };
+  const need = (hoursPerWeek: number) => TIERS.map((t) => tierNeed({ ...input, hoursPerWeek }, t));
+
+  it('steigert den Aufwand von Mindest über ausreichend zu vollumfänglich streng', () => {
+    const [min, enough, full] = need(6);
+    expect(min.hours).toBeLessThan(enough.hours);
+    expect(enough.hours).toBeLessThan(full.hours);
+    for (const c of tiered) {
+      if (c.coreTopics.length) expect(chapterEffort(c, 'mindest')).toBeLessThan(chapterEffort(c, 'ausreichend'));
+      expect(chapterEffort(c, 'ausreichend')).toBeLessThan(chapterEffort(c, 'voll'));
+    }
+    expect(min.weeklyHours).toBeLessThan(enough.weeklyHours);
+    expect(enough.weeklyHours).toBeLessThan(full.weeklyHours);
+  });
+
+  it('plant im Mindestplan nur Kapitel mit Kernthema', () => {
+    const plan = buildPlan({ ...input, hoursPerWeek: 20, tier: 'mindest' });
+    const ids = new Set(plan.days.flatMap((d) => d.items).filter((i) => i.kind !== 'exam').map((i) => i.chapterId));
+    expect(ids).toEqual(new Set(['H1-K2', 'H1-K3']));
+    expect(need(6)[0].chapterCount).toBe(2);
+    expect(plan.days.flatMap((d) => d.items).some((i) => i.kind === 'exam')).toBe(false);
+  });
+
+  it('wählt die höchste Stufe, die ins Budget passt', () => {
+    const [min, enough, full] = need(6);
+    expect(planTiers({ ...input, hoursPerWeek: full.weeklyHours + 0.5 }).chosen).toBe('voll');
+    expect(planTiers({ ...input, hoursPerWeek: (enough.weeklyHours + full.weeklyHours) / 2 }).chosen).toBe('ausreichend');
+    const low = planTiers({ ...input, hoursPerWeek: (min.weeklyHours + enough.weeklyHours) / 2 });
+    expect(low.chosen).toBe('mindest');
+    expect(low.plan.tier).toBe('mindest');
+    expect(low.options.map((o) => o.fits)).toEqual([true, false, false]);
+  });
+
+  it('meldet einen Fehler nur, wenn nicht einmal der Mindestplan passt', () => {
+    const [min] = need(6);
+    expect(() => planTiers({ ...input, hoursPerWeek: min.weeklyHours })).not.toThrow();
+    expect(() => planTiers({ ...input, hoursPerWeek: min.weeklyHours * 0.5 })).toThrow(/Zeitbudget reicht nicht/);
+  });
+
+  it('plant im vollumfänglichen Plan die Probeklausur vor der Wiederholung ein', () => {
+    const plan = planTiers({ ...input, hoursPerWeek: 30 }).plan;
+    const items = plan.days.flatMap((d) => d.items);
+    const exam = items.filter((i) => i.kind === 'exam');
+    expect(exam.reduce((a, i) => a + i.hours, 0)).toBeCloseTo(EXAM_HOURS, 2);
+    expect(items.findIndex((i) => i.kind === 'exam')).toBe(items.findIndex((i) => i.kind !== 'learn'));
+  });
+});
+
+describe('Lesetempo', () => {
+  const ch = (wordCount: number, seconds: number, done = true) => ({ wordCount, seconds, done });
+
+  it('nutzt die Annahme, bis zwei abgeschlossene Kapitel gemessen sind', () => {
+    expect(readingTempo(1000, [])).toEqual({ assumed: 1000, measured: null, basis: 0, effective: 1000 });
+    expect(readingTempo(1000, [ch(3000, 3600), ch(4000, 3600, false), ch(2000, 30)])).toMatchObject({ measured: null, basis: 1, effective: 1000 });
+  });
+
+  it('ersetzt die Annahme ab zwei Kapiteln durch das gemessene Tempo', () => {
+    const t = readingTempo(1000, [ch(2000, 3600), ch(1000, 1800)]);
+    expect(t).toEqual({ assumed: 1000, measured: 2000, basis: 2, effective: 2000 });
+    expect(chapterEffort(chapters[2], 'voll', t.effective)).toBeLessThan(chapterEffort(chapters[2], 'voll', WORDS_PER_HOUR));
+    const slow = buildPlan({ ...base, hoursPerWeek: 20, wordsPerHour: 500 });
+    const fast = buildPlan({ ...base, hoursPerWeek: 20, wordsPerHour: t.effective });
+    expect(fast.learnHours).toBeLessThan(slow.learnHours);
   });
 });

@@ -1,7 +1,74 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
+import { MIN_CALIBRATION_CHAPTERS } from '../../planner/planner';
+import { hours } from '../format';
 import { useApp } from '../state';
 import { store } from '../store';
 import { PlanSettingsForm } from './PlanView';
+
+const fmt = (n: number) => n.toLocaleString('de-DE');
+
+/** Lesetempo: Annahme einstellen, Messwert ansehen. Ab zwei abgeschlossenen Kapiteln gilt der Messwert. */
+function TempoSettings() {
+  const { pkg, tempo, times } = useApp();
+  const [value, setValue] = useState(String(tempo.assumed));
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'warn'; text: string } | null>(null);
+  const total = Object.values(times).reduce((a, t) => a + (t.kapitel ?? 0) + (t.quiz ?? 0) + (t.uebung ?? 0), 0) / 3600;
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const n = Math.round(Number(value.replace(',', '.')));
+    if (!(n >= 100 && n <= 10000)) return setMsg({ kind: 'warn', text: 'Gib ein Lesetempo zwischen 100 und 10 000 Wörtern pro Stunde an.' });
+    await store.setTempo(pkg, { wordsPerHour: n });
+    setMsg({ kind: 'ok', text: 'Lesetempo gespeichert.' });
+  };
+
+  return (
+    <section aria-labelledby="tempo-h">
+      <h2 id="tempo-h">Lerntempo</h2>
+      <p>
+        study-buddy misst deine aktive Zeit in Kapitel, Quiz und Übungen, nur bei sichtbarem Tab und ohne Pausen über 5 Minuten. Ab {MIN_CALIBRATION_CHAPTERS} abgeschlossenen Kapiteln ersetzt das gemessene Lesetempo die Annahme.
+      </p>
+      <form className="plan-form" onSubmit={submit} aria-label="Lesetempo einstellen">
+        <div className="field">
+          <label htmlFor="wph">Angenommenes Lesetempo (Wörter pro Stunde)</label>
+          <input id="wph" type="number" inputMode="numeric" min={100} max={10000} step={50} value={value} onChange={(e) => setValue(e.target.value)} required />
+        </div>
+        <div className="form-actions">
+          <button className="btn btn-primary" type="submit">
+            Lesetempo speichern
+          </button>
+        </div>
+      </form>
+      {msg && (
+        <p className={`notice ${msg.kind === 'warn' ? 'notice-warn' : 'notice-ok'}`} role="status">
+          {msg.text}
+        </p>
+      )}
+      <dl className="tempo-values">
+        <div>
+          <dt>Angenommen</dt>
+          <dd data-testid="tempo-assumed">{fmt(tempo.assumed)} Wörter/h</dd>
+        </div>
+        <div>
+          <dt>Gemessen</dt>
+          <dd data-testid="tempo-measured">
+            {tempo.measured ? `${fmt(tempo.measured)} Wörter/h aus ${tempo.basis} Kapiteln` : `noch offen (${tempo.basis} von ${MIN_CALIBRATION_CHAPTERS} Kapiteln)`}
+          </dd>
+        </div>
+        <div>
+          <dt>Im Plan verwendet</dt>
+          <dd data-testid="tempo-effective">
+            {fmt(tempo.effective)} Wörter/h, {tempo.measured ? 'gemessen' : 'Annahme'}
+          </dd>
+        </div>
+        <div>
+          <dt>Gemessene Lernzeit</dt>
+          <dd>{total > 0 ? hours(total) : 'noch keine'}</dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
 
 export function SettingsView() {
   const { pkg, manifest } = useApp();
@@ -40,6 +107,7 @@ export function SettingsView() {
         <h2 id="plan-h">Lernplan</h2>
         <PlanSettingsForm />
       </section>
+      <TempoSettings />
       <section aria-labelledby="backup-h">
         <h2 id="backup-h">Fortschritt sichern</h2>
         <p>Der Fortschritt liegt nur in diesem Browser. Exportiere ihn als Datei, um ihn zu sichern oder in einen anderen Browser zu übernehmen. Ein Import ersetzt den Stand dieses Pakets.</p>

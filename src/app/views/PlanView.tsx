@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { daysBetween, fmtDay, hours } from '../format';
-import { href } from '../router';
+import { itemHref, itemLabel, TIER_INFO, TierLadder } from '../components/TierLadder';
 import { useApp } from '../state';
 import { store } from '../store';
 
@@ -41,7 +41,7 @@ export function PlanSettingsForm() {
       </div>
       <div className="field">
         <label htmlFor="hours">Stunden pro Woche</label>
-        <input id="hours" type="number" inputMode="decimal" min={1} max={80} step={0.5} value={hoursPerWeek} onChange={(e) => setHoursPerWeek(e.target.value)} required />
+        <input id="hours" type="number" inputMode="decimal" min={1} max={80} step={0.1} value={hoursPerWeek} onChange={(e) => setHoursPerWeek(e.target.value)} required />
       </div>
       <fieldset className="field weekdays">
         <legend>Lerntage</legend>
@@ -68,7 +68,7 @@ export function PlanSettingsForm() {
 }
 
 export function PlanView() {
-  const { plan, planError, today, manifest, chapterStatus } = useApp();
+  const { plan, planError, today, manifest, chapterStatus, tiers, tierOptions, settings, tempo } = useApp();
   const weeks = new Map<string, NonNullable<typeof plan>['days']>();
   for (const d of plan?.days ?? []) {
     const date = new Date(`${d.date}T00:00:00Z`);
@@ -82,7 +82,7 @@ export function PlanView() {
       <header className="page-head">
         <h1>Lernplan</h1>
         <p className="lede">
-          Der Plan verteilt alle offenen Kapitel gleichmäßig bis zur Klausur, gibt Kapiteln mit Kernthema mehr Zeit und hält die letzten Tage für Wiederholung frei.
+          Der Plan wählt die umfangreichste Stufe, die dein Zeitbudget bis zur Klausur trägt, verteilt die offenen Kapitel gleichmäßig, gibt Kapiteln mit Kernthema mehr Zeit und hält die letzten Tage für Wiederholung frei.
           Bestandene Kapitel fallen heraus, der Rest wird neu verteilt.
         </p>
       </header>
@@ -92,10 +92,19 @@ export function PlanView() {
           {planError}
         </p>
       )}
+      {tierOptions && settings && (
+        <section className="plan-tiers" aria-labelledby="tiers-h">
+          <h2 id="tiers-h">Planstufen</h2>
+          <p>
+            Stundenbedarf bis zur Klausur bei {tempo.effective.toLocaleString('de-DE')} Wörtern pro Stunde Lesetempo ({tempo.measured ? 'gemessen' : 'angenommen'}). Dein Budget: {settings.hoursPerWeek.toLocaleString('de-DE')} h pro Woche.
+          </p>
+          <TierLadder options={tierOptions} chosen={tiers?.chosen ?? null} budget={settings.hoursPerWeek} />
+        </section>
+      )}
       {plan && (
         <>
           <p className="plan-summary">
-            {hours(plan.learnHours)} Lernen und {hours(plan.reviewHours)} Wiederholung bei {hours(plan.availableHours)} verfügbarer Zeit ({hours(plan.hoursPerDay)} pro Lerntag).
+            <strong>{TIER_INFO[plan.tier].name}:</strong> {hours(plan.learnHours)} Lernen und {hours(plan.reviewHours)} Wiederholung bei {hours(plan.availableHours)} verfügbarer Zeit ({hours(plan.hoursPerDay)} pro Lerntag).
             {manifest.chapters.some((c) => chapterStatus(c.id) === 'bestanden') && ' Bestandene Kapitel sind nicht mehr eingeplant.'}
           </p>
           <ol className="weeks">
@@ -104,15 +113,15 @@ export function PlanView() {
                 <h2>Woche ab {fmtDay(week)}</h2>
                 <ol className="days">
                   {days.map((d) => (
-                    <li key={d.date} className={`day${d.date === today ? ' day-today' : ''}${d.items.every((i) => i.kind === 'review') && d.items.length ? ' day-review' : ''}`} aria-current={d.date === today ? 'date' : undefined}>
+                    <li key={d.date} className={`day${d.date === today ? ' day-today' : ''}${d.items.every((i) => i.kind !== 'learn') && d.items.length ? ' day-review' : ''}`} aria-current={d.date === today ? 'date' : undefined}>
                       <span className="day-date">{fmtDay(d.date)}</span>
                       {d.items.length ? (
                         <ul>
                           {d.items.map((i, n) => (
                             <li key={n} className={`plan-item plan-${i.kind}`}>
-                              <a href={href('kapitel', i.chapterId)}>{i.title}</a>
+                              <a href={itemHref(i)}>{i.title}</a>
                               <span>
-                                {i.kind === 'learn' ? 'Lernen' : 'Wiederholen'}, {hours(i.hours)}
+                                {itemLabel(i)}, {hours(i.hours)}
                               </span>
                             </li>
                           ))}

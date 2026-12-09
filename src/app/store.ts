@@ -2,7 +2,16 @@ import { openDB, type IDBPDatabase } from 'idb';
 import { applyAnswer, mistakeKey, reviewCard as nextCardState, type CardState, type MistakeState } from '../review/review';
 
 import type { ExamItem, ExamLength, Outcome, SelfGrade } from '../exam/exam';
+import type { ActivityKind } from '../planner/activity';
 import type { QuizAnswer } from './grading';
+
+/** Aktive Lernzeit eines Kapitels in Sekunden je Ansicht. */
+export type ChapterTime = Partial<Record<ActivityKind, number>>;
+
+export interface TempoSettings {
+  /** angenommenes Lesetempo in Wörtern pro Stunde */
+  wordsPerHour: number;
+}
 
 export type { CardState, MistakeState } from '../review/review';
 
@@ -89,6 +98,8 @@ const key = {
   card: (pkg: string, cardKey: string) => `${pkg}|card|${cardKey}`,
   mistake: (pkg: string, mistakeKey: string) => `${pkg}|mistake|${mistakeKey}`,
   exam: (pkg: string, id: string) => `${pkg}|exam|${id}`,
+  time: (pkg: string, chapterId: string) => `${pkg}|time|${chapterId}`,
+  tempo: (pkg: string) => `${pkg}|tempo`,
 };
 
 export interface OpenedState {
@@ -104,6 +115,8 @@ export interface Snapshot {
   cards: Record<string, CardState>;
   mistakes: Record<string, MistakeState>;
   exams: Record<string, ExamAttempt>;
+  times: Record<string, ChapterTime>;
+  tempo: TempoSettings | undefined;
 }
 
 function pick<T>(all: Record<string, unknown>, prefix: string): Record<string, T> {
@@ -145,6 +158,8 @@ export const store = {
       cards: pick(all, `${pkg}|card|`),
       mistakes: pick(all, `${pkg}|mistake|`),
       exams: pick(all, `${pkg}|exam|`),
+      times: pick(all, `${pkg}|time|`),
+      tempo: all[key.tempo(pkg)] as TempoSettings | undefined,
     };
   },
 
@@ -194,6 +209,24 @@ export const store = {
     notify();
   },
   saveExam: (pkg: string, attempt: ExamAttempt) => put(key.exam(pkg, attempt.id), attempt),
+  setTempo: (pkg: string, t: TempoSettings) => put(key.tempo(pkg), t),
+  /**
+   * Addiert gemessene Zeit (Millisekunden je `<kapitel>|<art>`). Ohne Benachrichtigung, damit der
+   * Abgleich alle paar Sekunden die Oberfläche nicht neu aufbaut; der nächste Abruf liest sie mit.
+   */
+  async addTime(pkg: string, taken: Record<string, number>): Promise<void> {
+    const d = await db();
+    const tx = d.transaction('kv', 'readwrite');
+    for (const [k, ms] of Object.entries(taken)) {
+      const i = k.lastIndexOf('|');
+      const chapterId = k.slice(0, i);
+      const kind = k.slice(i + 1) as ActivityKind;
+      const row = ((await tx.store.get(key.time(pkg, chapterId))) as ChapterTime | undefined) ?? {};
+      row[kind] = Math.round(((row[kind] ?? 0) + ms / 1000) * 10) / 10;
+      await tx.store.put(row, key.time(pkg, chapterId));
+    }
+    await tx.done;
+  },
 
   async exportProgress(pkg: string): Promise<ExportFile> {
     return { format: 'study-buddy-progress', version: EXPORT_VERSION, package: pkg, exportedAt: new Date().toISOString(), entries: await entries(pkg) };
