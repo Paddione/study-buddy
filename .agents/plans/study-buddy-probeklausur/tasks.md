@@ -1,6 +1,6 @@
 ---
 title: Probeklausur nach Kernthemen mit Zeitlimit und Auswertung
-status: in-progress
+status: completed
 goal: study-buddy-probeklausur
 branch: feat/probeklausur
 created: 2026-12-10

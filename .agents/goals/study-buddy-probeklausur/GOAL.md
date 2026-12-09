@@ -17,6 +17,7 @@ Eine Probeklausur simuliert die Prüfung: Fragen und Original-Übungen aus allen
 - D3 Länge wählbar: kurz (30 min), normal (60 min), lang (90 min); Zeitlimit mit sichtbarem Countdown, Abgabe jederzeit möglich, bei Ablauf automatische Abgabe.
 - D4 Zufallsauswahl mit festem Seed je Versuch, damit ein Versuch reproduzierbar ist; frühere Versuche bleiben einsehbar.
 - D5 Falsch beantwortete Quizfragen wandern in den Fehlerkorb (aus `study-buddy-wiederholung`).
+- D6 (2026-12-10) Der Zeitablauf wird im Playwright-Test per `page.clock` vorgespult statt mit verkürzter Dauer; so braucht die App keinen Test-Schalter. Kriterium 3 bleibt inhaltlich gleich. Nur beantwortete Fragen wandern bei der Abgabe in den Fehlerkorb, unbeantwortete zählen in der Auswertung als falsch.
 
 ## Erfolgskriterien
 1. Zusammenstellung korrekt — Nachweis: Vitest-Suite `exam` grün (Gewichtung je Kernthema, 70/30-Mischung, keine Dubletten, Seed reproduzierbar, Länge passt zur gewählten Dauer).
