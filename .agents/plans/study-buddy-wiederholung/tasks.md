@@ -1,6 +1,6 @@
 ---
 title: Leitner-Merkkarten, Fehlerkorb und Wiederholungsrunde
-status: in-progress
+status: completed
 goal: study-buddy-wiederholung
 branch: feat/wiederholung
 created: 2026-12-09
