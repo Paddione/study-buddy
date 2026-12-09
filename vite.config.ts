@@ -1,0 +1,43 @@
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { extname, resolve, sep } from 'node:path';
+import type { Connect, Plugin } from 'vite';
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+const DATA_ROOT = resolve(process.env.STUDY_BUDDY_DATA || '/mnt/f/study-buddy-content/_built');
+const TYPES: Record<string, string> = { '.json': 'application/json; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.svg': 'image/svg+xml' };
+
+/** Liefert gebaute Lernpakete unter /data/ aus, ohne sie ins Bundle zu kopieren. */
+function dataMiddleware(): Connect.NextHandleFunction {
+  return (req, res, next) => {
+    const url = decodeURIComponent((req.url ?? '').split('?')[0]);
+    if (!url.startsWith('/data/')) return next();
+    const file = resolve(DATA_ROOT, `.${url.slice('/data'.length)}`);
+    if (!(file === DATA_ROOT || file.startsWith(DATA_ROOT + sep)) || !existsSync(file) || !statSync(file).isFile()) {
+      res.statusCode = 404;
+      res.end('not found');
+      return;
+    }
+    res.setHeader('Content-Type', TYPES[extname(file)] ?? 'application/octet-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    createReadStream(file).pipe(res);
+  };
+}
+
+function studyData(): Plugin {
+  return {
+    name: 'study-buddy-data',
+    configureServer(server) {
+      server.middlewares.use(dataMiddleware());
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(dataMiddleware());
+    },
+  };
+}
+
+export default defineConfig({
+  plugins: [react(), studyData()],
+  server: { port: 5181 },
+  preview: { port: 5182 },
+});

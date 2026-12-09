@@ -1,0 +1,107 @@
+import { href, useRoute } from './router';
+import { AppProvider, useApp } from './state';
+import { ChapterView } from './views/ChapterView';
+import { Dashboard } from './views/Dashboard';
+import { ExerciseDetail, ExercisesView } from './views/ExercisesView';
+import { PlanView } from './views/PlanView';
+import { QuizView } from './views/QuizView';
+import { SettingsView } from './views/SettingsView';
+
+const NAV: [string, string, string][] = [
+  ['', 'Übersicht', href()],
+  ['plan', 'Lernplan', href('plan')],
+  ['uebungen', 'Übungen', href('uebungen')],
+  ['einstellungen', 'Einstellungen', href('einstellungen')],
+];
+
+function Shell() {
+  const { parts, query } = useRoute();
+  const { manifest, chapterStatus } = useApp();
+  const [section, a, b] = parts;
+  let view;
+  if (section === 'plan') view = <PlanView />;
+  else if (section === 'uebungen') view = a ? <ExerciseDetail id={a} /> : <ExercisesView query={query} />;
+  else if (section === 'einstellungen') view = <SettingsView />;
+  else if (section === 'kapitel' && a && b === 'quiz') view = <QuizView chapterId={a} />;
+  else if (section === 'kapitel' && a) {
+    const t = query.get('ansicht');
+    view = <ChapterView id={a} tab={t === 'text' || t === 'karten' ? t : 'erklaerung'} />;
+  } else view = <Dashboard />;
+
+  return (
+    <div className="shell">
+      <a className="skip" href="#main">
+        Zum Inhalt springen
+      </a>
+      <aside className="rail">
+        <a className="brand" href={href()}>
+          <span className="brand-mark" aria-hidden="true" />
+          study-buddy
+        </a>
+        <nav aria-label="Hauptnavigation">
+          <ul className="nav">
+            {NAV.map(([key, label, to]) => (
+              <li key={label}>
+                <a href={to} aria-current={(section ?? '') === key ? 'page' : undefined}>
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <nav aria-label="Kapitel" className="rail-chapters">
+          {manifest.hefte.map((h) => (
+            <div key={h.id} className="rail-heft">
+              <p className="rail-heft-title" title={h.title}>
+                {h.id} {h.title}
+              </p>
+              <ol>
+                {manifest.chapters
+                  .filter((c) => c.heftId === h.id)
+                  .map((c) => (
+                    <li key={c.id} className={`rail-ch rail-${chapterStatus(c.id)}`}>
+                      <a href={href('kapitel', c.id)} aria-current={section === 'kapitel' && a === c.id ? 'page' : undefined}>
+                        <span className="rail-no">{c.number}</span> {c.title}
+                      </a>
+                    </li>
+                  ))}
+              </ol>
+            </div>
+          ))}
+        </nav>
+      </aside>
+      <main id="main" tabIndex={-1}>
+        {view}
+      </main>
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <AppProvider
+      fallback={(s) => (
+        <main className="boot">
+          {s.status === 'loading' && <p>Lernpaket wird geladen …</p>}
+          {s.status === 'empty' && (
+            <div>
+              <h1>Noch kein Lernpaket</h1>
+              <p>Importiere Studienhefte mit <code>npm run ingest -- --source &lt;ordner&gt; --package &lt;id&gt;</code> und lade die Seite neu.</p>
+            </div>
+          )}
+          {s.status === 'error' && (
+            <div>
+              <h1>Lernpaket nicht erreichbar</h1>
+              <p>{s.message}</p>
+              <p>
+                Prüfe, ob das Datenverzeichnis existiert (<code>STUDY_BUDDY_DATA</code>, Standard <code>/mnt/f/study-buddy-content/_built</code>) und <code>index.json</code> enthält.
+              </p>
+            </div>
+          )}
+        </main>
+      )}
+    >
+      <Shell />
+    </AppProvider>
+  );
+}

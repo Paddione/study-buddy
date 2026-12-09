@@ -17,6 +17,8 @@
     "verify": "npm run check:content && npm run typecheck && npm test && npm run build && npm run e2e"
   },
   "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "^5.3.1",
+    "@fontsource/source-serif-4": "^5.3.2",
     "idb": "^8.0.4",
     "mermaid": "^12.4.1",
     "react": "^19.3.1",

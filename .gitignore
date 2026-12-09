@@ -11,3 +11,4 @@ _built/
 # Skill-Links auf ~/agentic-resources (agent-resources.py link-consumers), unversioniert
 .agents/skills/*
 !.agents/skills/study-package/
+tests/.tmp/

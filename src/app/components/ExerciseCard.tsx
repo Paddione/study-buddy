@@ -1,0 +1,85 @@
+import { useEffect, useState } from 'react';
+import type { Exercise } from '../../schema/package';
+import { useApp } from '../state';
+import { store, STATUS_LABEL, type ExerciseStatus } from '../store';
+import { Html } from './Html';
+
+const STATUSES: ExerciseStatus[] = ['offen', 'versucht', 'unsicher', 'geloest'];
+
+/** Eine Übung mit eigener Antwort, Musterlösung und Status. */
+export function ExerciseCard({ exercise, headingLevel = 2 }: { exercise: Exercise; headingLevel?: 2 | 3 }) {
+  const { pkg, exerciseState } = useApp();
+  const state = exerciseState[exercise.id];
+  const stored: ExerciseStatus = state?.status ?? 'offen';
+  // Optimistischer Status: die Auswahl greift sofort, der Speicher folgt asynchron.
+  const [status, setStatus] = useState<ExerciseStatus>(stored);
+  const [answer, setAnswer] = useState(state?.answer ?? '');
+  const [showSolution, setShowSolution] = useState(false);
+  const [saved, setSaved] = useState<'idle' | 'saving' | 'saved'>('idle');
+  useEffect(() => setAnswer(state?.answer ?? ''), [state?.answer]);
+  useEffect(() => setStatus(stored), [stored]);
+
+  const save = (next: Partial<{ status: ExerciseStatus; answer: string }>) => {
+    const nextStatus = next.status ?? (status === 'offen' && (next.answer ?? answer).trim() ? 'versucht' : status);
+    setStatus(nextStatus);
+    setSaved('saving');
+    return store
+      .setExercise(pkg, exercise.id, { status: nextStatus, answer: next.answer ?? answer, updatedAt: new Date().toISOString() })
+      .then(() => setSaved('saved'));
+  };
+
+  const H = `h${headingLevel}` as 'h2' | 'h3';
+  const answerId = `answer-${exercise.id}`;
+  return (
+    <article className={`exercise exercise-${status}`} aria-labelledby={`ex-${exercise.id}`}>
+      <header className="exercise-head">
+        <H id={`ex-${exercise.id}`}>{exercise.label}</H>
+        {exercise.points != null && <span className="exercise-points">{exercise.points} Punkte</span>}
+      </header>
+      {exercise.contextHtml && (
+        <details className="exercise-context">
+          <summary>Ausgangssituation</summary>
+          <Html pkg={pkg} html={exercise.contextHtml} />
+        </details>
+      )}
+      <Html pkg={pkg} html={exercise.questionHtml} className="exercise-question" />
+      <label className="field-label" htmlFor={answerId}>
+        Deine Antwort
+      </label>
+      <textarea
+        id={answerId}
+        className="exercise-answer"
+        rows={4}
+        value={answer}
+        onChange={(e) => setAnswer(e.target.value)}
+        onBlur={() => answer !== (state?.answer ?? '') && void save({ answer })}
+      />
+      <div className="exercise-actions">
+        {exercise.solutionHtml ? (
+          <button type="button" className="btn btn-quiet" aria-expanded={showSolution} onClick={() => setShowSolution((v) => !v)}>
+            {showSolution ? 'Musterlösung ausblenden' : 'Musterlösung zeigen'}
+          </button>
+        ) : (
+          <p className="exercise-nosolution">Einsendeaufgabe ohne Musterlösung. Bewerte dich nach deiner Recherche selbst.</p>
+        )}
+        <fieldset className="status-switch">
+          <legend>Status</legend>
+          {STATUSES.map((s) => (
+            <label key={s} className={`status-option status-${s}`}>
+              <input type="radio" name={`status-${exercise.id}`} value={s} checked={status === s} onChange={() => void save({ status: s, answer })} />
+              <span>{STATUS_LABEL[s]}</span>
+            </label>
+          ))}
+        </fieldset>
+      </div>
+      <p className="save-state" role="status">
+        {saved === 'saving' ? 'Wird gespeichert …' : saved === 'saved' ? 'Gespeichert' : ''}
+      </p>
+      {showSolution && exercise.solutionHtml && (
+        <section className="exercise-solution" aria-label="Musterlösung">
+          <Html pkg={pkg} html={exercise.solutionHtml} />
+        </section>
+      )}
+    </article>
+  );
+}

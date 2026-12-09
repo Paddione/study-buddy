@@ -1,0 +1,41 @@
+{
+  "chapterId": "DEMO01-K1",
+  "summary": "Ein Netz transportiert Daten in Rahmen (Schicht 2) und Paketen (Schicht 3). Switches arbeiten mit Rahmen und MAC-Adressen im lokalen Segment, Router mit Paketen und IP-Adressen über Netzgrenzen hinweg.",
+  "keyPoints": [
+    "Ein Rahmen umschließt ein Paket auf der Sicherungsschicht.",
+    "Switches lesen MAC-Adressen, Router lesen IP-Adressen.",
+    "Router trennen Broadcast-Domänen."
+  ],
+  "explanation": [
+    {
+      "heading": "Rahmen außen, Paket innen",
+      "body": "Auf dem Weg durch ein lokales Netz steckt jedes **Paket** in einem **Rahmen**. Der Rahmen trägt MAC-Adressen und gilt nur bis zum nächsten Gerät, das Paket mit seinen IP-Adressen bleibt Ende-zu-Ende gleich.\n\n- Rahmen: Schicht 2, lokal\n- Paket: Schicht 3, Ende-zu-Ende"
+    },
+    {
+      "heading": "Wer liest was?",
+      "body": "Ein Switch entscheidet anhand der Ziel-MAC-Adresse, an welchen Port er einen Rahmen weiterreicht. Ein Router packt das Paket aus dem Rahmen, wählt per Routingtabelle den nächsten Sprung und verpackt es in einen neuen Rahmen."
+    }
+  ],
+  "visuals": [
+    { "type": "mermaid", "title": "Weg eines Pakets über Switch und Router", "code": "flowchart LR\n  A[Laptop] -->|Rahmen| S[Switch]\n  S -->|Rahmen| R[Router]\n  R -->|neuer Rahmen| Z[Server]" },
+    { "type": "table", "title": "Rahmen und Paket im Vergleich", "columns": ["Merkmal", "Rahmen", "Paket"], "rows": [["Schicht", "2", "3"], ["Adresse", "MAC", "IP"], ["Gültigkeit", "lokales Segment", "Ende-zu-Ende"]] }
+  ],
+  "flashcards": [
+    { "front": "Welche Schicht nutzt Rahmen?", "back": "Die Sicherungsschicht (Schicht 2)." },
+    { "front": "Welche Adresse liest ein Switch?", "back": "Die MAC-Adresse im Rahmen." },
+    { "front": "Welche Adresse liest ein Router?", "back": "Die IP-Adresse im Paket." },
+    { "front": "Was trennt ein Router?", "back": "Broadcast-Domänen." },
+    { "front": "Wie weit gilt eine MAC-Adresse?", "back": "Nur im lokalen Segment bis zum nächsten Router." }
+  ],
+  "quiz": [
+    { "id": "q1", "type": "mc", "question": "Welches Gerät leitet anhand der MAC-Adresse weiter?", "options": ["Router", "Switch", "Firewall"], "correct": [1], "explanation": "Switches arbeiten auf Schicht 2 und werten MAC-Adressen aus.", "sectionRef": "1.1" },
+    { "id": "q2", "type": "mc", "question": "Was umschließt ein Rahmen?", "options": ["Ein Paket", "Eine Routingtabelle", "Eine Firewallregel"], "correct": [0], "explanation": "Der Rahmen ist die Hülle des Pakets auf der Sicherungsschicht.", "sectionRef": "1.1" },
+    { "id": "q3", "type": "short", "question": "Welche Adressart gilt Ende-zu-Ende?", "accepted": ["IP", "IP-Adresse"], "explanation": "IP-Adressen bleiben vom Absender bis zum Ziel gleich.", "sectionRef": "1.1.1" },
+    { "id": "q4", "type": "mc", "question": "Welche Aussagen über Router stimmen?", "options": ["Sie trennen Broadcast-Domänen", "Sie lesen IP-Adressen", "Sie arbeiten nur mit MAC-Adressen"], "correct": [0, 1], "explanation": "Router arbeiten auf Schicht 3 und leiten keine Broadcasts weiter.", "sectionRef": "1.2" },
+    { "id": "q5", "type": "short", "question": "Wie heißt die Tabelle, mit der ein Router den nächsten Sprung wählt?", "accepted": ["Routingtabelle", "Routing-Tabelle"], "explanation": "Die Routingtabelle ordnet Zielnetzen den nächsten Sprung zu.", "sectionRef": "1.2" },
+    { "id": "q6", "type": "mc", "question": "Auf welcher Schicht liegen Pakete?", "options": ["Schicht 2", "Schicht 3", "Schicht 4"], "correct": [1], "explanation": "Pakete gehören zur Vermittlungsschicht.", "sectionRef": "1" },
+    { "id": "q7", "type": "mc", "question": "Was passiert mit dem Rahmen an einem Router?", "options": ["Er wird unverändert weitergereicht", "Er wird ersetzt", "Er wird verschlüsselt"], "correct": [1], "explanation": "Der Router packt das Paket aus und baut einen neuen Rahmen.", "sectionRef": "1.2" },
+    { "id": "q8", "type": "short", "question": "Welches Gerät trennt Broadcast-Domänen?", "accepted": ["Router"], "explanation": "Broadcasts enden am Router.", "sectionRef": "1.2" }
+  ],
+  "examTips": ["Unterscheide Schicht-2- und Schicht-3-Geräte immer über die Adresse, die sie auswerten."]
+}

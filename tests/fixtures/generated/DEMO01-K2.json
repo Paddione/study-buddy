@@ -1,0 +1,40 @@
+{
+  "chapterId": "DEMO01-K2",
+  "summary": "Eine Firewall filtert Verkehr zwischen Zonen. Ein Paketfilter vergleicht Adressen und Ports mit einer geordneten Regelliste, die erste passende Regel entscheidet, alles Übrige fällt unter die Standardregel.",
+  "keyPoints": [
+    "Paketfilter prüfen Adressen und Ports.",
+    "Die erste passende Regel entscheidet.",
+    "Eine Standardregel am Ende verwirft den Rest."
+  ],
+  "explanation": [
+    {
+      "heading": "Regeln von oben nach unten",
+      "body": "Ein Paketfilter liest seine Regeln der Reihe nach. Sobald eine Regel passt, ist die Entscheidung gefallen. Deshalb gehören spezielle Regeln nach oben und die **Standardregel** `deny any any` ans Ende."
+    },
+    {
+      "heading": "Was ein Paketfilter nicht sieht",
+      "body": "Ein reiner Paketfilter kennt keine Verbindungen und keinen Anwendungsinhalt. Er entscheidet nur nach Kopfdaten wie Quell- und Zieladresse, Protokoll und Port."
+    }
+  ],
+  "visuals": [
+    { "type": "mermaid", "title": "Ablauf der Regelprüfung", "code": "flowchart TD\n  P[Paket] --> R1{Regel 1 passt?}\n  R1 -->|ja| A[Aktion von Regel 1]\n  R1 -->|nein| R2{Regel 2 passt?}\n  R2 -->|nein| D[Standardregel: verwerfen]" }
+  ],
+  "flashcards": [
+    { "front": "Was prüft ein Paketfilter?", "back": "Adressen, Protokoll und Ports im Paketkopf." },
+    { "front": "Welche Regel entscheidet?", "back": "Die erste passende Regel." },
+    { "front": "Wo steht die Standardregel?", "back": "Am Ende der Regelliste." },
+    { "front": "Was macht deny any any?", "back": "Sie verwirft allen Verkehr, auf den keine frühere Regel passt." },
+    { "front": "Was sieht ein Paketfilter nicht?", "back": "Den Anwendungsinhalt und den Verbindungszustand." }
+  ],
+  "quiz": [
+    { "id": "q1", "type": "mc", "question": "Welche Regel wendet ein Paketfilter an?", "options": ["Die letzte passende", "Die erste passende", "Alle passenden"], "correct": [1], "explanation": "Die Regelliste wird von oben gelesen, die erste passende Regel gilt.", "sectionRef": "2.1" },
+    { "id": "q2", "type": "short", "question": "Wie heißt die Regel, die allen übrigen Verkehr verwirft?", "accepted": ["Standardregel", "deny any any", "Default-Regel"], "explanation": "Die Standardregel am Ende verwirft alles Übrige.", "sectionRef": "2.1" },
+    { "id": "q3", "type": "mc", "question": "Was wertet ein Paketfilter aus?", "options": ["Ports", "Adressen", "Dateiinhalte"], "correct": [0, 1], "explanation": "Nur Kopfdaten wie Adressen und Ports.", "sectionRef": "2.1" },
+    { "id": "q4", "type": "mc", "question": "Wo gehören spezielle Regeln hin?", "options": ["Nach oben", "Nach unten", "Egal"], "correct": [0], "explanation": "Sonst greift vorher eine allgemeinere Regel.", "sectionRef": "2.1" },
+    { "id": "q5", "type": "short", "question": "Zwischen was filtert eine Firewall Verkehr?", "accepted": ["Zonen", "Netzzonen"], "explanation": "Eine Firewall trennt Zonen unterschiedlichen Vertrauens.", "sectionRef": "2" },
+    { "id": "q6", "type": "mc", "question": "Kennt ein reiner Paketfilter Verbindungszustände?", "options": ["Ja", "Nein"], "correct": [1], "explanation": "Das leisten erst zustandsbehaftete Filter.", "sectionRef": "2.1" },
+    { "id": "q7", "type": "mc", "question": "Was passiert mit einem Paket, auf das keine Regel passt?", "options": ["Es wird verworfen", "Es wird erlaubt", "Es wird umgeleitet"], "correct": [0], "explanation": "Die Standardregel verwirft es.", "sectionRef": "2.1" },
+    { "id": "q8", "type": "short", "question": "Welcher Port gehört im Beispiel zur erlaubten Regel?", "accepted": ["443"], "explanation": "allow tcp any -> 10.0.0.5:443", "sectionRef": "2.1" }
+  ],
+  "examTips": []
+}

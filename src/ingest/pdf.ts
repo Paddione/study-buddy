@@ -26,7 +26,7 @@ interface TocEntry {
 
 export async function extractPdfLines(data: Uint8Array): Promise<PdfLine[]> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const doc = await pdfjs.getDocument({ data, verbosity: 0, useSystemFonts: false, isEvalSupported: false }).promise;
+  const doc = await pdfjs.getDocument({ data, verbosity: 0, useSystemFonts: false }).promise;
   const out: PdfLine[] = [];
   for (let p = 1; p <= doc.numPages; p++) {
     const page = await doc.getPage(p);

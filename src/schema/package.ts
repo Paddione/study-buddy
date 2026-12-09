@@ -97,7 +97,7 @@ const QuizBase = {
 };
 
 export const QuizQuestionSchema = z.discriminatedUnion('type', [
-  z.object({ ...QuizBase, type: z.literal('mc'), options: z.array(z.string()).min(3).max(6), correct: z.array(z.number().int().nonnegative()).min(1) }),
+  z.object({ ...QuizBase, type: z.literal('mc'), options: z.array(z.string()).min(2).max(6), correct: z.array(z.number().int().nonnegative()).min(1) }),
   z.object({ ...QuizBase, type: z.literal('short'), accepted: z.array(z.string().min(1)).min(1) }),
 ]);
 export type QuizQuestion = z.infer<typeof QuizQuestionSchema>;
