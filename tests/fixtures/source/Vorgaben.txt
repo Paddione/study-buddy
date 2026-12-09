@@ -1,0 +1,9 @@
+DEMO - Netze zum Anfassen
+
+o Prüfungsrelevantes Studienmaterial: DEMO01
+o Kernthemen: Router und Switches, Paketfilter-Firewalls, Grundlagen der
+Adressierung
+
+Diese Vorgaben sind erfunden.
+
+· Erlaubte Hilfsmittel: Lineal, Taschenrechner, bspw. Modell A oder B

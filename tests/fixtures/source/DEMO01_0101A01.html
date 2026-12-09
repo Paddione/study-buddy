@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<!-- Selbst geschriebenes Test-Fixture im Aufbau eines Studienheft-Exports. Kein Originalmaterial. -->
+<title>DEMO01 - Netze zum Anfassen</title>
+<style>body{max-width:800px}</style>
+<script>window.evil = 1;</script>
+</head>
+<body>
+<section><h1 class="h1t">Titelseite</h1><div><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGOQizohF3WCAUIBACBmBQGutJrkAAAAAElFTkSuQmCC" alt="Logo"></div></section>
+<section><h1 class="h1v">Inhaltsverzeichnis</h1><p class="standard">1 Pakete und Wege</p></section>
+<section><h1 id="TIT2" class="h1v"><a href="#X" class="verweis">Vorwort</a></h1><p class="standard">Dieses Heft ist erfunden und dient nur Tests.</p></section>
+<main>
+<section>
+<h1 id="TIT3" class="h1"><span class="h1nr"><a href="#TITVZ3" class="verweis">1</a> </span>Pakete und Wege</h1>
+<div class="lernziel">
+<ul class="liste" style="">
+<li class="vortext"><p class="listevortext">Nach Durcharbeiten dieses Kapitels</p></li>
+<li class="listeitem"><span class="listenr"><span class="linlib">•</span></span><p class="listetext">können Sie ein Paket von einem Rahmen unterscheiden,</p></li>
+<li class="listeitem"><span class="listenr"><span class="linlib">•</span></span><p class="listetext">kennen Sie die Aufgabe eines Routers.</p></li>
+</ul></div>
+<p class="standard">Ein <b>Paket</b> trägt Daten durch ein Netz. Es besteht aus Kopf und Nutzlast. <span onclick="alert(1)">Der Kopf</span> nennt Absender und Ziel.</p>
+<section>
+<h2 id="SEC11" class="h2"><span class="h2nr"><a href="#V11" class="verweis">1.1</a> </span>Rahmen und Pakete</h2>
+<p class="standard">Ein Rahmen umschließt ein Paket auf der Sicherungsschicht. Switches lesen Rahmen, Router lesen Pakete.</p>
+<ul class="liste" style="">
+<li class="vortext"><p class="listevortext">Typische Felder:</p></li>
+<li class="listeitem"><span class="listenr">1.</span><p class="listetext">Quelladresse</p></li>
+<li class="listeitem"><span class="listenr">2.</span><p class="listetext">Zieladresse</p></li>
+</ul>
+<div class="figure"><figure id="FIG1" class="bild"><div class="bild100"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGOQizohF3WCAUIBACBmBQGutJrkAAAAAElFTkSuQmCC" alt="Grafik: demo.tif"></div>
+<figcaption class="bildtitel"><span class="bildnr"><a href="#RF1" class="verweis">Abb. 1.1</a>: </span>Ein Rahmen umschließt ein Paket</figcaption></figure></div>
+<div class="aufgabe">
+<div class="bild10r"><span><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGOQizohF3WCAUIBACBmBQGutJrkAAAAAElFTkSuQmCC" alt="Aufgabe"></span></div>
+<div class="aufgabeinh">
+<div id="IDU11" class="aufgabetab">
+<p class="aufgabetitel">Übung 1.1:</p>
+<p class="standard">Welches Gerät liest Rahmen, welches Pakete?</p></div>
+<p class="verweis-aufg-lsg"><a href="#RFU11">Ergebnisse vergleichen</a></p></div></div>
+<section>
+<h3 id="SEC111" class="h3"><span class="h3nr"><a href="#V111" class="verweis">1.1.1</a> </span>Adressen</h3>
+<p class="standard">MAC-Adressen gelten im lokalen Segment, IP-Adressen Ende-zu-Ende.</p>
+<table class="tabelle"><tr><th>Schicht</th><th>Adresse</th></tr><tr><td>2</td><td>MAC</td></tr><tr><td colspan="1">3</td><td>IP</td></tr></table>
+<section class="bsp"><div class="bild10r"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGOQizohF3WCAUIBACBmBQGutJrkAAAAAElFTkSuQmCC" alt="Beispiel"></div>
+<h4 class="bsptitel"><span class="tit">Beispiel 1.1:</span> </h4>
+<div class="bspinh"><p class="standard">Ein Laptop sendet an den Drucker im selben Raum: Der Switch reicht den Rahmen anhand der MAC-Adresse weiter.</p></div>
+</section>
+</section>
+</section>
+<section>
+<h2 id="SEC12" class="h2"><span class="h2nr"><a href="#V12" class="verweis">1.2</a> </span>Wege durch das Netz</h2>
+<p class="standard">Router wählen anhand ihrer Routingtabelle den nächsten Sprung.</p>
+<div class="hinweis"><p class="standard">Ein Router trennt Broadcast-Domänen.</p></div>
+<div id="IDU12" class="aufgabe">
+<div class="bild10r"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGOQizohF3WCAUIBACBmBQGutJrkAAAAAElFTkSuQmCC" alt="Aufgabe"></div>
+<div class="aufgabeinh">
+<p class="aufgabetitel">Übung 1.2:</p>
+<p class="standard">Warum leitet ein Router keine Broadcasts weiter?</p>
+<p class="verweis-aufg-lsg"><a href="#RFU12">Ergebnisse vergleichen</a></p></div></div>
+</section>
+<section>
+<h2 class="zw">Zusammenfassung</h2>
+<p class="standard">Rahmen gehören zur Schicht 2, Pakete zur Schicht 3.</p>
+</section>
+<section>
+<h2 class="zw">Aufgaben zur Selbstüberprüfung</h2>
+<div id="IDS11" class="aufgabetxt"><span class="aufgabenr">1.1 </span>
+<p class="standard">Nennen Sie zwei Felder eines Paketkopfs.</p><p class="verweis-aufg-lsg"><a href="#RFS11">Ergebnisse vergleichen</a></p></div>
+</section>
+</section>
+<section>
+<h1 id="TIT4" class="h1"><span class="h1nr"><a href="#TITVZ4" class="verweis">2</a> </span>Schutz am Rand</h1>
+<p class="standard">Eine Firewall filtert Verkehr zwischen Zonen.</p>
+<section>
+<h2 id="SEC21" class="h2"><span class="h2nr"><a href="#V21" class="verweis">2.1</a> </span>Paketfilter</h2>
+<p class="standard">Ein Paketfilter prüft Adressen und Ports gegen Regeln. Die erste passende Regel entscheidet.</p>
+<pre>allow tcp any -> 10.0.0.5:443
+deny any any</pre>
+</section>
+<section>
+<h2 class="zw">Aufgaben zur Selbstüberprüfung</h2>
+<div id="IDS21" class="aufgabetxt"><span class="aufgabenr">2.1 </span>
+<p class="standard">Was passiert mit Verkehr, auf den keine Regel passt?</p><p class="verweis-aufg-lsg"><a href="#RFS21">Ergebnisse vergleichen</a></p></div>
+</section>
+</section>
+<section><h1 class="h1v" id="TIT9">Schlussbetrachtung</h1><p class="standard">Ende des erfundenen Hefts.</p></section>
+</main>
+<footer>
+<section>
+<h1 id="TIT10" class="h1anh"><a href="#V10" class="verweis">Anhang</a></h1>
+<section>
+<h2 class="h2a"><span class="h2anr">A. </span>Lösungen der Übungen im Text</h2>
+<div id="RFU11" class="lsg"><p class="lsgtitel">1.1</p><p class="standard">Der Switch liest Rahmen, der Router liest Pakete.</p><p class="verweis-lsg-aufg"><a href="#IDU11" class="verweis">Zurück</a></p></div>
+<div id="RFU12" class="lsg"><p class="lsgtitel">1.2</p><p class="standard">Weil ein Router Broadcast-Domänen trennt.</p><p class="verweis-lsg-aufg"><a href="#IDU12" class="verweis">Zurück</a></p></div>
+</section>
+<section>
+<h2 class="h2a"><span class="h2anr">B. </span>Lösungen der Aufgaben zur Selbstüberprüfung</h2>
+<div id="RFS11" class="lsg"><p class="lsgtitel">1.1</p><p class="standard">Quelladresse und Zieladresse.</p><p class="verweis-lsg-aufg"><a href="#IDS11" class="verweis">Zurück</a></p></div>
+<div id="RFS21" class="lsg"><p class="lsgtitel">2.1</p><p class="standard">Er wird durch die Standardregel verworfen.</p><p class="verweis-lsg-aufg"><a href="#IDS21" class="verweis">Zurück</a></p></div>
+</section>
+<section>
+<h2 class="h2a"><span class="h2anr">C. </span>Einsendeaufgabe Typ A</h2>
+<p class="eacode">DEMO01-XX01</p>
+<p class="standard"><b>Ausgangssituation</b></p>
+<p class="standard">Die Firma Beispiel AG plant ein neues Büronetz.</p>
+<div class="aufgabeha"><span class="aufgabehanr">1. </span><p class="standard">Skizzieren Sie die Zonen des Netzes.</p><p class="punktzahl">10 Pkt.</p></div>
+<div class="aufgabeha"><span class="aufgabehanr">2. </span><p class="standard">Begründen Sie die Platzierung der Firewall.</p><p class="punktzahl">5 Pkt.</p></div>
+</section>
+</section>
+</footer>
+</body>
+</html>
