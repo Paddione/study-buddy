@@ -2282,3 +2282,47 @@ textarea:focus-visible {
   font-size: var(--step-1);
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Sicherung ---------- */
+
+.backup-dialog {
+  max-width: min(36rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-m);
+  box-shadow: 8px 8px 0 var(--signal-soft);
+}
+
+.backup-dialog::backdrop {
+  background: rgb(27 36 48 / 0.55);
+}
+
+.backup-dialog h2 {
+  font-size: var(--step-2);
+}
+
+.backup-compare {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+}
+
+.backup-compare > div {
+  padding: 0.6rem 0.8rem;
+  border-left: 4px solid var(--signal);
+  background: var(--surface);
+}
+
+.backup-compare dt {
+  font-weight: 700;
+}
+
+.backup-compare dd {
+  margin: 0.1rem 0 0;
+}
+
+.backup-values dd {
+  font-size: var(--step-0);
+}

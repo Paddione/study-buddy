@@ -12,3 +12,5 @@ _built/
 .agents/skills/*
 !.agents/skills/study-package/
 tests/.tmp/
+progress*.json
+.progress*.tmp

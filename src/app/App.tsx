@@ -1,3 +1,4 @@
+import { BackupGate } from './components/BackupGate';
 import { href, useRoute } from './router';
 import { AppProvider, useApp } from './state';
 import { ChapterView } from './views/ChapterView';
@@ -79,6 +80,7 @@ function Shell() {
       <main id="main" tabIndex={-1}>
         {view}
       </main>
+      <BackupGate />
     </div>
   );
 }

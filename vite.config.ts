@@ -3,6 +3,7 @@ import { extname, resolve, sep } from 'node:path';
 import type { Connect, Plugin } from 'vite';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { progressMiddleware } from './src/server/progress';
 
 const DATA_ROOT = resolve(process.env.STUDY_BUDDY_DATA || '/mnt/f/study-buddy-content/_built');
 const TYPES: Record<string, string> = { '.json': 'application/json; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.svg': 'image/svg+xml' };
@@ -28,9 +29,11 @@ function studyData(): Plugin {
   return {
     name: 'study-buddy-data',
     configureServer(server) {
+      server.middlewares.use(progressMiddleware(DATA_ROOT));
       server.middlewares.use(dataMiddleware());
     },
     configurePreviewServer(server) {
+      server.middlewares.use(progressMiddleware(DATA_ROOT));
       server.middlewares.use(dataMiddleware());
     },
   };

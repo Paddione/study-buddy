@@ -32,3 +32,4 @@ Kein Lernstand geht verloren: Der Fortschritt wird automatisch als Datei neben d
 ## Abhängigkeiten
 - Laufwerk F: unter `/mnt/f` für den Nachweis mit echten Daten; die Tests nutzen ein Testdatenverzeichnis.
 - Fertige Store-Erweiterungen aus `study-buddy-wiederholung` und `study-buddy-plan-stufen`, damit die Sicherung alle Einträge umfasst.
+- plan_refs: [.agents/plans/study-buddy-sicherung/tasks.md]

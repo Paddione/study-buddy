@@ -1,5 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { MIN_CALIBRATION_CHAPTERS } from '../../planner/planner';
+import { saveBackup, useBackupStatus } from '../backup';
+import { fmtStamp } from '../components/BackupGate';
 import { hours } from '../format';
 import { useApp } from '../state';
 import { store } from '../store';
@@ -72,6 +74,7 @@ function TempoSettings() {
 
 export function SettingsView() {
   const { pkg, manifest } = useApp();
+  const backup = useBackupStatus();
   const [msg, setMsg] = useState<{ kind: 'ok' | 'warn'; text: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -110,7 +113,31 @@ export function SettingsView() {
       <TempoSettings />
       <section aria-labelledby="backup-h">
         <h2 id="backup-h">Fortschritt sichern</h2>
-        <p>Der Fortschritt liegt nur in diesem Browser. Exportiere ihn als Datei, um ihn zu sichern oder in einen anderen Browser zu übernehmen. Ein Import ersetzt den Stand dieses Pakets.</p>
+        <p>
+          Der Fortschritt wird automatisch als <code>progress.json</code> neben dem Lernpaket gesichert, höchstens alle 10 Sekunden nach einer Änderung und beim Verlassen der Seite. Die letzten 5 Stände bleiben als <code>progress.&lt;zeit&gt;.json</code> erhalten. Öffnest du die App in einem leeren Browser, wird die Sicherung automatisch geladen.
+        </p>
+        <dl className="tempo-values backup-values">
+          <div>
+            <dt>Letzte Sicherung</dt>
+            <dd data-testid="backup-last">{backup.lastSavedAt ? fmtStamp(backup.lastSavedAt) : 'noch keine'}</dd>
+          </div>
+          <div>
+            <dt>Wiederhergestellt</dt>
+            <dd>{backup.restoredAt ? `Stand vom ${fmtStamp(backup.restoredAt)}` : 'nicht nötig'}</dd>
+          </div>
+        </dl>
+        {backup.error && (
+          <p className="notice notice-warn" role="alert" data-testid="backup-error">
+            {backup.error}
+          </p>
+        )}
+        <div className="form-actions">
+          <button type="button" className="btn btn-quiet" onClick={() => void saveBackup(pkg).catch(() => undefined)}>
+            Jetzt sichern
+          </button>
+        </div>
+        <h3>Als Datei exportieren</h3>
+        <p>Exportiere den Stand als Datei, um ihn in einen anderen Browser zu übernehmen. Ein Import ersetzt den Stand dieses Pakets.</p>
         <div className="form-actions">
           <button type="button" className="btn btn-primary" onClick={() => void doExport()}>
             Fortschritt exportieren
