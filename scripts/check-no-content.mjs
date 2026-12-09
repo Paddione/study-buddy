@@ -2,7 +2,7 @@
 // Verhindert, dass urheberrechtlich geschütztes Studienmaterial ins öffentliche Repo gelangt.
 // Prüft alle versionierten und nicht ignorierten neuen Dateien. `--count` gibt nur die Zahl der Verstöße aus.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, lstatSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
@@ -28,7 +28,9 @@ for (const f of files) {
   if (/(^|\/)(_built|content)\//.test(f)) violations.push(`${f}: gebautes Paket oder Quellordner`);
   if (/(^|\/)(chapters|generated)\/[^/]+\.json$/.test(f) && !FIXTURES.test(f)) violations.push(`${f}: Paketdaten außerhalb tests/fixtures/`);
   if (/(^|\/)(exercises|manifest)\.json$/.test(f) && !FIXTURES.test(f)) violations.push(`${f}: Paketdaten außerhalb tests/fixtures/`);
-  const size = statSync(abs).size;
+  const st = lstatSync(abs);
+  if (!st.isFile()) continue;
+  const size = st.size;
   if (size > MAX_BYTES) violations.push(`${f}: ${size} Bytes (> 1 MiB)`);
   if (!MARKER_EXEMPT(f) && size <= MAX_BYTES * 4) {
     const text = readFileSync(abs, 'utf8');

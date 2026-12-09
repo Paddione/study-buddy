@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "ingest": "tsx src/cli/ingest.ts",
     "validate": "tsx src/cli/validate.ts",
+    "digest": "tsx src/cli/digest.ts",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "e2e": "playwright test",
