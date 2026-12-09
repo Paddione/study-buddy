@@ -1,0 +1,13 @@
+node_modules
+dist/
+.artifacts/
+test-results/
+playwright-report/
+content/
+_built/
+*.pdf
+.env
+.codebase-memory/
+# Skill-Links auf ~/agentic-resources (agent-resources.py link-consumers), unversioniert
+.agents/skills/*
+!.agents/skills/study-package/
