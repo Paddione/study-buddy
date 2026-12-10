@@ -49,6 +49,8 @@ test.describe('Bewegung', () => {
       expect(await animationName(page.locator('.feedback'))).toBe('fade-rise');
       if (n === 0) {
         expect(await animationName(page.locator('.mc-option.wrong'))).toBe('nudge');
+        // gewählte falsche Antwort ist rot, nicht im Auswahl-Blau
+        await expect(page.locator('.mc-option.wrong')).toHaveCSS('border-top-color', 'rgb(179, 38, 30)');
         expect(await animationName(page.locator('.quiz-progress li.wrong'))).toBe('pop');
         await settle(page);
         await expectAccessible(page, 'Quiz Rückmeldung');

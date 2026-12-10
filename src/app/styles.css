@@ -1463,12 +1463,14 @@ textarea:focus-visible {
   background: var(--signal-soft);
 }
 
-.mc-option.right {
+.mc-option.right,
+.mc-option.right:has(input:checked) {
   border-color: var(--pass);
   background: var(--pass-soft);
 }
 
-.mc-option.wrong {
+.mc-option.wrong,
+.mc-option.wrong:has(input:checked) {
   border-color: var(--fail);
   background: var(--fail-soft);
 }
@@ -2242,7 +2244,7 @@ textarea:focus-visible {
   display: inline-block;
   width: 0;
   height: 0;
-  margin-left: 0.6em;
+  margin-left: 2.4rem;
   vertical-align: middle;
 }
 
@@ -2255,7 +2257,7 @@ textarea:focus-visible {
   border-radius: 50%;
   background: var(--pass);
   opacity: 0;
-  transform: rotate(calc(var(--k) * 30deg)) translateY(-3.2rem) scale(0.4);
+  transform: rotate(calc(var(--k) * 30deg)) translateY(-2rem) scale(0.4);
   animation: burst var(--motion-celebrate) var(--ease-out);
 }
 
@@ -2344,7 +2346,7 @@ textarea:focus-visible {
   }
   100% {
     opacity: 0;
-    transform: rotate(calc(var(--k) * 30deg)) translateY(-3.2rem) scale(1);
+    transform: rotate(calc(var(--k) * 30deg)) translateY(-2rem) scale(1);
   }
 }
 
