@@ -69,6 +69,23 @@ export const ExamSchema = z.object({
 });
 export type Exam = z.infer<typeof ExamSchema>;
 
+export const TtsScopeSchema = z.enum(['explanation', 'studytext', 'exercises']);
+export type TtsScope = z.infer<typeof TtsScopeSchema>;
+
+export const TtsConfigSchema = z.object({
+  /** Beim Ingest ausgewählte Bereiche, die mit Qwen3-TTS vertont werden sollen. */
+  scopes: z.array(TtsScopeSchema).default([]),
+  /** Optional: Einschränkung auf bestimmte Kapitel-IDs (leer/fehlend = alle Kapitel). */
+  chapters: z.array(z.string().min(1)).optional(),
+  /** Bevorzugte Stimme für `npm run tts`. */
+  voice: z.string().min(1).default('mann-ruhig'),
+});
+export type TtsConfig = z.infer<typeof TtsConfigSchema>;
+
+/** Zuordnung Slot-Schlüssel -> relativer Audiodatei-Pfad unter `audio/`. */
+export const AudioMapSchema = z.record(z.string().min(1), z.string().regex(/^audio\/[A-Za-z0-9._-]+\.(ogg|opus|mp3|wav)$/));
+export type AudioMap = z.infer<typeof AudioMapSchema>;
+
 export const ManifestSchema = z.object({
   schemaVersion: z.literal(1),
   id: z.string().regex(/^[a-z0-9-]+$/),
@@ -77,6 +94,8 @@ export const ManifestSchema = z.object({
   exam: ExamSchema,
   hefte: z.array(HeftSchema).min(1),
   chapters: z.array(z.object({ id: z.string(), heftId: z.string(), number: z.number(), title: z.string(), wordCount: z.number(), exerciseCount: z.number(), coreTopics: z.array(z.string()) })),
+  tts: TtsConfigSchema.optional(),
+  audio: AudioMapSchema.optional(),
 });
 export type Manifest = z.infer<typeof ManifestSchema>;
 

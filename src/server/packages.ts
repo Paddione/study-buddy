@@ -28,7 +28,7 @@ export const PKG_ID = /^[a-z0-9][a-z0-9-]*$/;
 
 /** Was in ein Paket gehört: feste Dateien und Ordner. Alles andere wird beim Import abgelehnt. */
 const TOP_FILES = new Set(['manifest.json', 'exercises.json']);
-const TOP_DIRS = new Set(['chapters', 'generated', 'img']);
+const TOP_DIRS = new Set(['chapters', 'generated', 'img', 'audio']);
 const PERSONAL = /^(progress.*\.json|\.progress.*\.tmp)$/;
 
 export class PackageError extends Error {

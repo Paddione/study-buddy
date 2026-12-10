@@ -23,7 +23,7 @@
 <p class="standard">Ein <b>Paket</b> trägt Daten durch ein Netz. Es besteht aus Kopf und Nutzlast. <span onclick="alert(1)">Der Kopf</span> nennt Absender und Ziel.</p>
 <section>
 <h2 id="SEC11" class="h2"><span class="h2nr"><a href="#V11" class="verweis">1.1</a> </span>Rahmen und Pakete</h2>
-<p class="standard">Ein Rahmen umschließt ein Paket auf der Sicherungsschicht. Switches lesen Rahmen, Router lesen Pakete.</p>
+<p class="standard">Ein Rahmen umschließt ein Paket auf der Sicherungsschicht. Switches lesen Rahmen, Router lesen Pakete. Während ein Rahmen nur bis zum nächsten Knoten im lokalen Segment gilt und an jedem Router neu verpackt wird, bleibt das eingeschlossene Paket über alle Netzgrenzen hinweg unverändert bestehen.</p>
 <ul class="liste" style="">
 <li class="vortext"><p class="listevortext">Typische Felder:</p></li>
 <li class="listeitem"><span class="listenr">1.</span><p class="listetext">Quelladresse</p></li>
@@ -103,7 +103,7 @@ deny any any</pre>
 <h2 class="h2a"><span class="h2anr">C. </span>Einsendeaufgabe Typ A</h2>
 <p class="eacode">DEMO01-XX01</p>
 <p class="standard"><b>Ausgangssituation</b></p>
-<p class="standard">Die Firma Beispiel AG plant ein neues Büronetz.</p>
+<p class="standard">Die Firma Beispiel AG plant ein neues Büronetz für drei Standorte mit eigener Verwaltung, Entwicklungsabteilung und einem abgeschotteten Serverbereich. Alle Arbeitsplätze sollen sicher ins Internet gelangen, während interne Dienste strikt vom Gastnetz getrennt bleiben müssen.</p>
 <div class="aufgabeha"><span class="aufgabehanr">1. </span><p class="standard">Skizzieren Sie die Zonen des Netzes.</p><p class="punktzahl">10 Pkt.</p></div>
 <div class="aufgabeha"><span class="aufgabehanr">2. </span><p class="standard">Begründen Sie die Platzierung der Firewall.</p><p class="punktzahl">5 Pkt.</p></div>
 </section>

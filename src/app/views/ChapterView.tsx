@@ -14,6 +14,14 @@ import { useActiveTime } from '../activity';
 import { todayIso, useApp } from '../state';
 import { store } from '../store';
 import { Flashcard } from '../components/Flashcard';
+import { ReadAloud } from '../components/ReadAloud';
+import {
+  explanationSectionKey,
+  explanationSummaryKey,
+  groupStudytextSections,
+  markdownToSpeechText,
+  studytextSectionKey,
+} from '../../tts/slots';
 
 type Tab = 'erklaerung' | 'text' | 'karten';
 const TABS: [Tab, string][] = [
@@ -61,6 +69,7 @@ function BlockView({ block }: { block: Block }) {
 function Explanation({ gen }: { gen: GeneratedChapter }) {
   return (
     <div className="explanation">
+      <ReadAloud slotKey={explanationSummaryKey(gen.chapterId)} text={markdownToSpeechText(gen.summary)} label="Zusammenfassung" />
       <p className="summary">{gen.summary}</p>
       <section aria-labelledby="kp-h" className="keypoints">
         <h2 id="kp-h">Das Wichtigste</h2>
@@ -73,6 +82,11 @@ function Explanation({ gen }: { gen: GeneratedChapter }) {
       {gen.explanation.map((s, i) => (
         <section key={i} className="explain-section">
           <h2>{s.heading}</h2>
+          <ReadAloud
+            slotKey={explanationSectionKey(gen.chapterId, i)}
+            text={`${s.heading}. ${markdownToSpeechText(s.body)}`}
+            label={s.heading}
+          />
           <RichText text={s.body} />
           {gen.visuals[i] && <Visual v={gen.visuals[i]} />}
         </section>
@@ -259,9 +273,18 @@ export function ChapterView({ id, tab }: { id: string; tab: Tab }) {
           {activeTab === 'karten' && gen && <Flashcards gen={gen} />}
           {activeTab === 'text' && (
             <div className="studytext">
-              {chapter.blocks.map((b, i) => (
-                <BlockView key={i} block={b} />
-              ))}
+              {groupStudytextSections(chapter.blocks).map((sec) => {
+                const secLabel = sec.heading ? `${sec.number} ${sec.heading.text}`.trim() : 'Einleitung';
+                return (
+                  <div key={sec.id} className="studytext-section">
+                    {sec.heading && <BlockView block={sec.heading} />}
+                    <ReadAloud slotKey={studytextSectionKey(chapter.id, sec.id)} text={sec.spokenText} label={secLabel} />
+                    {sec.blocks.map((b, i) => (
+                      <BlockView key={i} block={b} />
+                    ))}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

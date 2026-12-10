@@ -15,6 +15,7 @@ const MARKERS = ['SEUME Publishing', 'Wilhelm Büchner Hochschule', '© HfB', 'H
 // Doku darf die Quelle beschreiben; Inhalte (HTML/JSON/Text/Bilder) nicht.
 const MARKER_EXEMPT = (f) => f.endsWith('.md') || f === 'scripts/check-no-content.mjs';
 const RASTER = /\.(jpe?g|png|gif|tiff?|bmp|webp)$/i;
+const AUDIO = /\.(ogg|opus|mp3|wav|m4a|flac)$/i;
 const MAX_BYTES = 1024 * 1024;
 
 const violations = [];
@@ -25,7 +26,9 @@ for (const f of files) {
   if (lower.endsWith('.pdf')) violations.push(`${f}: PDF-Dateien sind verboten`);
   if (/\.html?$/.test(lower) && f !== 'index.html' && !FIXTURES.test(f)) violations.push(`${f}: HTML außerhalb tests/fixtures/`);
   if (RASTER.test(lower)) violations.push(`${f}: Rasterbild (mögliche Originalabbildung)`);
+  if (AUDIO.test(lower) && !FIXTURES.test(f)) violations.push(`${f}: Audiodatei außerhalb tests/fixtures/`);
   if (/(^|\/)(_built|content)\//.test(f)) violations.push(`${f}: gebautes Paket oder Quellordner`);
+  if (/(^|\/)audio\//.test(f) && !FIXTURES.test(f)) violations.push(`${f}: Audio-Ordner außerhalb tests/fixtures/`);
   if (/(^|\/)(chapters|generated)\/[^/]+\.json$/.test(f) && !FIXTURES.test(f)) violations.push(`${f}: Paketdaten außerhalb tests/fixtures/`);
   if (/(^|\/)(exercises|manifest)\.json$/.test(f) && !FIXTURES.test(f)) violations.push(`${f}: Paketdaten außerhalb tests/fixtures/`);
   if (/\.studybuddy\.zip$/.test(lower) || (lower.endsWith('.zip') && !FIXTURES.test(f))) violations.push(`${f}: Paket- oder ZIP-Archiv (enthält Studienmaterial)`);

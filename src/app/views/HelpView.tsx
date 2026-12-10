@@ -1,8 +1,10 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PASS_THRESHOLD } from '../../schema/package';
 import { EXAM_LENGTHS, QUESTION_SHARE } from '../../exam/exam';
 import { BOX_INTERVALS, MISTAKE_EXIT_STREAK } from '../../review/review';
+import { helpSectionKey, normalizeSpeechText } from '../../tts/slots';
 import { SAVE_GAP_MS } from '../backup';
+import { ReadAloud } from '../components/ReadAloud';
 import { TIER_INFO } from '../components/TierLadder';
 import { pct } from '../format';
 import { href } from '../router';
@@ -27,12 +29,19 @@ const days = (n: number) => (n === 1 ? '1 Tag' : `${n} Tage`);
 
 function Section({ id, children }: { id: string; children: ReactNode }) {
   const title = SECTIONS.find(([s]) => s === id)?.[1] ?? id;
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [text, setText] = useState('');
+  useEffect(() => {
+    const raw = bodyRef.current?.textContent ?? '';
+    setText(normalizeSpeechText(`${title}. ${raw}`));
+  }, [title]);
   return (
     <section id={`hilfe-${id}`} className="help-section" aria-labelledby={`hilfe-${id}-h`}>
       <h2 id={`hilfe-${id}-h`} tabIndex={-1}>
         {title}
       </h2>
-      {children}
+      {text && <ReadAloud slotKey={helpSectionKey(id)} text={text} label={title} />}
+      <div ref={bodyRef}>{children}</div>
     </section>
   );
 }

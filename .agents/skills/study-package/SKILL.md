@@ -67,8 +67,11 @@ npm run ingest -- --source <quelle> --package <paket-id>
 ```
 
 Optionen: `--format html|pdf` erzwingt ein Format, `--only <Basisname>,<Basisname>` beschränkt auf Hefte,
-`--out <datenwurzel>` schreibt woanders hin. Ein erneuter Import ersetzt `chapters/`, `img/`,
-`exercises.json` und `manifest.json`, behält aber `generated/`.
+`--out <datenwurzel>` schreibt woanders hin. Mit `--tts none|explanation|studytext|exercises|both|all`
+(optional `--tts-chapters <ID1,ID2>` und `--tts-voice mann-ruhig`) wird im Manifest festgehalten, welche
+Prosateile des Pakets lokal per Qwen3-TTS vertont werden sollen. Ein erneuter Import ersetzt `chapters/`,
+`img/`, `exercises.json` und `manifest.json`, behält aber `generated/`, `audio/` und bestehende
+TTS-Einträge.
 
 Die Ausgabe endet mit einer Tabelle je Heft und `GÜLTIG` oder `UNGÜLTIG`. Bei HTML muss die Spalte
 „Aufgaben“ exakt der Spalte „Quelle“ entsprechen und jede Übung und Selbstüberprüfung eine Lösung haben.
@@ -176,7 +179,7 @@ Für jedes Kapitel aus dem Manifest, in Heft- und Kapitelreihenfolge:
    Meldet der Validator `generated/<kapitel-id>.json: …`, die Datei korrigieren, bevor das nächste Kapitel
    beginnt.
 
-## Schritt 6: Abdeckung prüfen
+## Schritt 6: Abdeckung prüfen (und optional vertonen)
 
 ```bash
 npm run validate -- --package <paket-id>
@@ -184,6 +187,14 @@ npm run validate -- --package <paket-id>
 
 Erwartet: `generiert: N/N` und `GÜLTIG`. Das Stadium `full` (Standard) verlangt für jedes Kapitel eine
 gültige generierte Datei und prüft jeden `sectionRef` gegen die Abschnitte des Kapitels.
+
+Sollen Abschnitte zusätzlich mit lokaler Qwen3-TTS-Stimme (Standard: `mann-ruhig` auf `cuda:0`) vertont
+werden, erzeugt der GPU-Render-Befehl komprimierte OGG/Opus-Dateien unter `audio/` und trägt sie ins
+Manifest ein (für alle anderen Abschnitte nutzt die App automatisch die Browser-Sprachausgabe):
+
+```bash
+npm run tts -- --package <paket-id> [--scope explanation,studytext,exercises|both|all] [--chapter <ID>] [--section <Nr>] [--voice mann-ruhig] [--dry-run]
+```
 
 ## Schritt 7: App starten und Stichprobe ansehen
 

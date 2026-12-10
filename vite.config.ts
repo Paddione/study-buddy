@@ -8,7 +8,17 @@ import { ensureDataRoot, packagesMiddleware } from './src/server/packages';
 import { progressMiddleware } from './src/server/progress';
 
 const DATA_ROOT = resolveDataRoot();
-const TYPES: Record<string, string> = { '.json': 'application/json; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.svg': 'image/svg+xml' };
+const TYPES: Record<string, string> = {
+  '.json': 'application/json; charset=utf-8',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+  '.gif': 'image/gif',
+  '.svg': 'image/svg+xml',
+  '.ogg': 'audio/ogg',
+  '.opus': 'audio/ogg',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+};
 
 /** Liefert gebaute Lernpakete unter /data/ aus, ohne sie ins Bundle zu kopieren. */
 function dataMiddleware(): Connect.NextHandleFunction {
@@ -21,8 +31,26 @@ function dataMiddleware(): Connect.NextHandleFunction {
       res.end('not found');
       return;
     }
+    const { size } = statSync(file);
     res.setHeader('Content-Type', TYPES[extname(file)] ?? 'application/octet-stream');
     res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Accept-Ranges', 'bytes');
+    const range = req.headers.range;
+    if (range) {
+      const m = /^bytes=(\d*)-(\d*)$/.exec(range);
+      if (m) {
+        const start = m[1] ? Number(m[1]) : 0;
+        const end = m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+        if (start <= end && start < size) {
+          res.statusCode = 206;
+          res.setHeader('Content-Range', `bytes ${start}-${end}/${size}`);
+          res.setHeader('Content-Length', String(end - start + 1));
+          createReadStream(file, { start, end }).pipe(res);
+          return;
+        }
+      }
+    }
+    res.setHeader('Content-Length', String(size));
     createReadStream(file).pipe(res);
   };
 }

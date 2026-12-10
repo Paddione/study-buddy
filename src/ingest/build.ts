@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
-import type { Chapter, Exam, Exercise, Heft, Manifest } from '../schema/package.js';
+import type { AudioMap, Chapter, Exam, Exercise, Heft, Manifest, TtsConfig } from '../schema/package.js';
 import { ChapterSchema, ExerciseSchema, ManifestSchema } from '../schema/package.js';
 import { parseHeftHtml } from './html.js';
 import { parseHeftPdf } from './pdf.js';
@@ -26,6 +26,8 @@ export interface BuildOptions {
   /** nur diese Dateien (Basisnamen ohne Endung) */
   only?: string[];
   title?: string;
+  /** Optionale TTS-Auswahl beim Ingest (was vertont werden soll). */
+  tts?: TtsConfig;
 }
 
 export interface BuildReport {
@@ -61,7 +63,14 @@ export function selectSources(source: string, format: BuildOptions['format'] = '
 export async function buildPackage(opts: BuildOptions): Promise<BuildReport> {
   const dir = join(opts.out, opts.packageId);
   mkdirSync(dir, { recursive: true });
-  // Ingest-Ergebnisse neu schreiben, generierte Inhalte (generated/) behalten
+  // Bestehende TTS-Wahl und Audio-Zuordnung vor dem Überschreiben sichern (generated/ und audio/ bleiben erhalten)
+  let prevManifest: Manifest | null = null;
+  const prevPath = join(dir, 'manifest.json');
+  if (existsSync(prevPath)) {
+    const parsed = ManifestSchema.safeParse(JSON.parse(readFileSync(prevPath, 'utf8')));
+    if (parsed.success) prevManifest = parsed.data;
+  }
+  // Ingest-Ergebnisse neu schreiben, generierte Inhalte (generated/) und Audio (audio/) behalten
   for (const sub of ['chapters', 'img']) rmSync(join(dir, sub), { recursive: true, force: true });
   mkdirSync(join(dir, 'chapters'), { recursive: true });
   mkdirSync(join(dir, 'img'), { recursive: true });
@@ -109,6 +118,14 @@ export async function buildPackage(opts: BuildOptions): Promise<BuildReport> {
   for (const c of chapters) writeFileSync(join(dir, 'chapters', `${c.id}.json`), JSON.stringify(ChapterSchema.parse(c)));
   writeFileSync(join(dir, 'exercises.json'), JSON.stringify(exercises.map((e) => ExerciseSchema.parse(e))));
 
+  const keptAudio: AudioMap = {};
+  if (prevManifest?.audio) {
+    for (const [k, rel] of Object.entries(prevManifest.audio)) {
+      if (existsSync(join(dir, rel))) keptAudio[k] = rel;
+    }
+  }
+  const tts = opts.tts ?? prevManifest?.tts;
+
   const manifest: Manifest = ManifestSchema.parse({
     schemaVersion: 1,
     id: opts.packageId,
@@ -125,6 +142,8 @@ export async function buildPackage(opts: BuildOptions): Promise<BuildReport> {
       exerciseCount: c.exerciseIds.length,
       coreTopics: matchCoreTopics(exam.coreTopics, [c.title, ...c.sections.map((s) => s.title)]),
     })),
+    ...(tts ? { tts } : {}),
+    ...(Object.keys(keptAudio).length ? { audio: keptAudio } : {}),
   });
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2));
   updateIndex(opts.out);

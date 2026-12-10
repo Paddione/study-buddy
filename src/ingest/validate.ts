@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Chapter, Exercise, Manifest } from '../schema/package.js';
 import { ChapterSchema, ExerciseSchema, GeneratedChapterSchema, ManifestSchema, isInteractiveVisual } from '../schema/package.js';
@@ -13,6 +13,7 @@ export interface ValidationResult {
     generated: number;
     /** Kapitel ohne interaktives Visual (sequence/reveal), fehlende generierte Inhalte eingeschlossen */
     missingInteractive: number;
+    audioCount: number;
     coreTopics: string[];
     aids: string[];
   };
@@ -31,7 +32,7 @@ function zodMsg(e: { issues: { path: PropertyKey[]; message: string }[] }): stri
 export function validatePackage(dir: string, stage: Stage = 'full'): ValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
-  const result: ValidationResult = { errors, warnings, stats: { hefte: [], chapters: 0, exercises: 0, generated: 0, missingInteractive: 0, coreTopics: [], aids: [] } };
+  const result: ValidationResult = { errors, warnings, stats: { hefte: [], chapters: 0, exercises: 0, generated: 0, missingInteractive: 0, audioCount: 0, coreTopics: [], aids: [] } };
   const manifestPath = join(dir, 'manifest.json');
   if (!existsSync(manifestPath)) {
     errors.push(`manifest.json fehlt in ${dir}`);
@@ -127,6 +128,17 @@ export function validatePackage(dir: string, stage: Stage = 'full'): ValidationR
     else warnings.push(`${c.id}: kein interaktives Visual (sequence oder reveal)`);
     result.stats.generated++;
   }
+
+  if (manifest.audio) {
+    for (const [slot, rel] of Object.entries(manifest.audio)) {
+      const full = join(dir, rel);
+      if (!existsSync(full) || !statSync(full).isFile() || statSync(full).size === 0) {
+        errors.push(`Audio für ${slot} fehlt oder ist leer (${rel})`);
+      } else {
+        result.stats.audioCount++;
+      }
+    }
+  }
   return result;
 }
 
@@ -135,7 +147,9 @@ export function formatReport(r: ValidationResult): string {
   for (const h of r.stats.hefte) {
     lines.push(`${h.id.padEnd(8)}${h.format.padEnd(8)}${String(h.chapters).padStart(7)}${String(h.exercises).padStart(10)}${String(h.withSolution).padStart(12)}${String(h.sourceExerciseCount).padStart(8)}${String(h.images).padStart(8)}`);
   }
-  lines.push(`Kapitel gesamt: ${r.stats.chapters}, Aufgaben gesamt: ${r.stats.exercises}, generiert: ${r.stats.generated}/${r.stats.chapters}, interaktiv: ${r.stats.chapters - r.stats.missingInteractive}/${r.stats.chapters}`);
+  lines.push(
+    `Kapitel gesamt: ${r.stats.chapters}, Aufgaben gesamt: ${r.stats.exercises}, generiert: ${r.stats.generated}/${r.stats.chapters}, interaktiv: ${r.stats.chapters - r.stats.missingInteractive}/${r.stats.chapters}${r.stats.audioCount ? `, Audio: ${r.stats.audioCount}` : ''}`,
+  );
   lines.push(`Kernthemen: ${r.stats.coreTopics.join(' | ') || '–'}`);
   lines.push(`Hilfsmittel: ${r.stats.aids.join(' | ') || '–'}`);
   for (const w of r.warnings) lines.push(`WARNUNG ${w}`);

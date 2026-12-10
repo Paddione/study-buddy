@@ -3000,3 +3000,100 @@ textarea:focus-visible {
 .boot .pkg-transfer {
   margin: 1.5rem 0;
 }
+
+/* ---------- Vorlesen (TTS) ---------- */
+
+.read-aloud {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.35rem 0 0.75rem;
+  padding: 0.3rem 0.55rem;
+  max-width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  font-family: var(--ui);
+  font-size: var(--step--1);
+}
+
+.read-aloud.is-active {
+  border-color: var(--signal);
+  background: var(--signal-soft);
+}
+
+.read-aloud-btn,
+.read-aloud-stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  min-height: 2rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+
+.read-aloud-btn:hover:not(:disabled),
+.read-aloud-stop:hover {
+  border-color: var(--signal);
+  color: var(--signal);
+}
+
+.read-aloud.is-active .read-aloud-btn {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: #fff;
+}
+
+.read-aloud-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.read-aloud-icon {
+  flex: none;
+}
+
+.read-aloud-rate select {
+  min-height: 2rem;
+  padding: 0.15rem 0.4rem;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+}
+
+.read-aloud-badge {
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.read-aloud-badge.badge-audio {
+  background: var(--pass-soft);
+  color: var(--pass);
+}
+
+.read-aloud-badge.badge-browser {
+  background: var(--paper);
+  color: var(--ink-soft);
+}
+
+.read-aloud-error {
+  color: var(--fail);
+  font-weight: 700;
+}
+
+.studytext-section > .text-heading {
+  margin-bottom: 0.35rem;
+}

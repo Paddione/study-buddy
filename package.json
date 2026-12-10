@@ -14,6 +14,7 @@
     "ingest": "tsx src/cli/ingest.ts",
     "validate": "tsx src/cli/validate.ts",
     "digest": "tsx src/cli/digest.ts",
+    "tts": "tsx src/cli/tts.ts",
     "package": "tsx src/cli/package.ts",
     "typecheck": "tsc -b",
     "test": "vitest run",

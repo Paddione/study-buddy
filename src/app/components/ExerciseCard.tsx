@@ -3,6 +3,8 @@ import type { Exercise } from '../../schema/package';
 import { useApp } from '../state';
 import { store, STATUS_LABEL, type ExerciseStatus } from '../store';
 import { Html } from './Html';
+import { ReadAloud } from './ReadAloud';
+import { exerciseContextKey, exerciseQuestionKey, exerciseSolutionKey, htmlToSpeechText } from '../../tts/slots';
 
 const STATUSES: ExerciseStatus[] = ['offen', 'versucht', 'unsicher', 'geloest'];
 
@@ -39,9 +41,11 @@ export function ExerciseCard({ exercise, headingLevel = 2 }: { exercise: Exercis
       {exercise.contextHtml && (
         <details className="exercise-context">
           <summary>Ausgangssituation</summary>
+          <ReadAloud slotKey={exerciseContextKey(exercise.id)} text={htmlToSpeechText(exercise.contextHtml)} label={`${exercise.label} Ausgangssituation`} />
           <Html pkg={pkg} html={exercise.contextHtml} />
         </details>
       )}
+      <ReadAloud slotKey={exerciseQuestionKey(exercise.id)} text={htmlToSpeechText(exercise.questionHtml)} label={exercise.label} />
       <Html pkg={pkg} html={exercise.questionHtml} className="exercise-question" />
       <label className="field-label" htmlFor={answerId}>
         Deine Antwort
@@ -77,6 +81,7 @@ export function ExerciseCard({ exercise, headingLevel = 2 }: { exercise: Exercis
       </p>
       {showSolution && exercise.solutionHtml && (
         <section className="exercise-solution" aria-label="Musterlösung">
+          <ReadAloud slotKey={exerciseSolutionKey(exercise.id)} text={htmlToSpeechText(exercise.solutionHtml)} label={`${exercise.label} Musterlösung`} />
           <Html pkg={pkg} html={exercise.solutionHtml} />
         </section>
       )}
