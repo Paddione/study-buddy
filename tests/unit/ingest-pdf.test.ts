@@ -23,4 +23,69 @@ describe('parseHeftPdf', () => {
     expect(text).toContain('Ein Paket trägt Daten durch ein Netz und besteht aus Kopf und Nutzlast.');
     expect(parsed.warnings).toEqual([]);
   });
+
+  it('erkennt mehrseitiges Inhaltsverzeichnis, umbrochene TOC-Titel und A. Lösungen der Aufgaben', async () => {
+    const pages: string[][] = [
+      ['DEMO03', 'Prozesse als PDF', '0101A01'],
+      [
+        'Inhaltsverzeichnis',
+        '1 Grundlagen der Prozesssteuerung und',
+        'wichtige Grundbegriffe ................................ 1',
+        '1.1 Ablauf und Rollen .................................. 1',
+        'Aufgaben zur Selbstüberprüfung ...................... 1',
+      ],
+      [
+        '2 Vertiefung ........................................... 2',
+        '2.1 Kennzahlen ......................................... 2',
+        'Aufgaben zur Selbstüberprüfung ...................... 2',
+        'A. Lösungen der Aufgaben zur Selbstüberprüfung ...... 3',
+        'B. Literaturverzeichnis ................................ 4',
+      ],
+      [
+        '1',
+        'DEMO03 1',
+        '1 Grundlagen der Prozesssteuerung und',
+        'wichtige Grundbegriffe',
+        '',
+        'Ein Prozess verbindet Eingaben mit Ergebnissen.',
+        '',
+        '1.1 Ablauf und Rollen',
+        '',
+        'Rollen trennen Verantwortung.',
+        '',
+        'Aufgaben zur Selbstüberprüfung',
+        '',
+        '1.1 Was verbindet ein Prozess?',
+      ],
+      [
+        '2',
+        'DEMO03 2',
+        '2 Vertiefung',
+        '',
+        '2.1 Kennzahlen',
+        '',
+        'Durchlaufzeit misst die Dauer.',
+        '',
+        'Aufgaben zur Selbstüberprüfung',
+        '',
+        '2.1 Was misst die Durchlaufzeit?',
+      ],
+      [
+        '3 DEMO03',
+        'A',
+        'A. Lösungen der Aufgaben zur Selbstüberprüfung',
+        '',
+        '1.1 Eingaben und Ergebnisse.',
+        '2.1 Die Dauer eines Durchlaufs.',
+      ],
+      ['4 DEMO03', 'B. Literaturverzeichnis', 'Musterbuch (2025).'],
+    ];
+    const parsed = await parseHeftPdf(makePdf(pages), 'DEMO03_0101A01.pdf');
+    expect(parsed.heft.chapterIds).toEqual(['DEMO03-K1', 'DEMO03-K2']);
+    expect(parsed.chapters[0].title).toBe('Grundlagen der Prozesssteuerung und wichtige Grundbegriffe');
+    expect(parsed.exercises).toHaveLength(2);
+    expect(parsed.exercises.every((e) => e.solutionHtml)).toBe(true);
+    expect(parsed.exercises[1].solutionHtml).not.toContain('Musterbuch');
+    expect(parsed.warnings).toEqual([]);
+  });
 });

@@ -123,17 +123,52 @@ export function parseHeftPdfLines(all: PdfLine[], sourceFile: string): ParsedHef
   }
   const heftTitle = titleLines.join(' ') || heftId;
 
-  // Inhaltsverzeichnis
+  // Inhaltsverzeichnis (kann sich über mehrere aufeinanderfolgende Seiten erstrecken)
   const tocPages = new Set(all.filter((l) => l.text === 'Inhaltsverzeichnis').map((l) => l.page));
+  if (tocPages.size) {
+    const byPage = new Map<number, PdfLine[]>();
+    for (const l of all) {
+      const list = byPage.get(l.page) ?? [];
+      list.push(l);
+      byPage.set(l.page, list);
+    }
+    for (let p = Math.max(...tocPages) + 1; ; p++) {
+      const pageLines = byPage.get(p);
+      if (!pageLines) break;
+      const dotted = pageLines.filter((l) => /\.{3,}\s*\d+$/.test(l.text)).length;
+      if (dotted < 2) break;
+      tocPages.add(p);
+    }
+  }
   const toc: TocEntry[] = [];
   const tocPlain: TocEntry[] = [];
-  for (const l of all) {
-    if (!tocPages.has(l.page)) continue;
+  const tocLines = all.filter((l) => tocPages.has(l.page));
+  for (let i = 0; i < tocLines.length; i++) {
+    const l = tocLines[i];
     const m = TOC_LINE.exec(l.text);
-    if (m) toc.push({ number: m[1], title: m[2], page: Number(m[3]) });
-    else {
-      const p = TOC_PLAIN.exec(l.text);
-      if (p) tocPlain.push({ number: '', title: p[1], page: Number(p[2]) });
+    if (m) {
+      toc.push({ number: m[1], title: m[2], page: Number(m[3]) });
+      continue;
+    }
+    const p = TOC_PLAIN.exec(l.text);
+    if (p) {
+      tocPlain.push({ number: '', title: p[1], page: Number(p[2]) });
+      continue;
+    }
+    // Umbrochene TOC-Einträge (Nummer + Titelbeginn auf Zeile i, Fortsetzung + Punktlinie + Seite auf Folgezelle)
+    if (/^((?:\d+(?:\.\d+)*)|[A-Z]\.)\s+\S/.test(l.text) && !/^\d{4}\s+[A-Z]\d{2}$/.test(l.text)) {
+      const parts = [l.text];
+      for (let j = i + 1; j < Math.min(tocLines.length, i + 4); j++) {
+        parts.push(tocLines[j].text);
+        const joined = joinLines(parts);
+        const jm = TOC_LINE.exec(joined);
+        if (jm) {
+          toc.push({ number: jm[1], title: jm[2], page: Number(jm[3]) });
+          i = j;
+          break;
+        }
+        if (TOC_LINE.test(tocLines[j].text) || TOC_PLAIN.test(tocLines[j].text)) break;
+      }
     }
   }
   const chaptersToc = toc.filter((e) => /^\d+$/.test(e.number));
@@ -162,27 +197,49 @@ export function parseHeftPdfLines(all: PdfLine[], sourceFile: string): ParsedHef
 
   // Kapitelgrenzen
   const starts: number[] = [];
+  const startSpans: number[] = [];
   let from = 0;
   for (const c of chaptersToc) {
     const want = `${c.number} ${c.title}`;
-    // Überschrift kann über zwei Zeilen umbrechen
-    const idx = body.findIndex((l, i) => i >= from && (l.text === want || (want.startsWith(l.text.replace(/-$/, '')) && i + 1 < body.length && joinLines([l.text, body[i + 1].text]) === want)));
+    // Überschrift kann über zwei oder drei Zeilen umbrechen
+    let idx = -1;
+    let span = 1;
+    for (let i = from; i < body.length; i++) {
+      if (body[i].text === want) {
+        idx = i;
+        span = 1;
+        break;
+      }
+      if (want.startsWith(body[i].text.replace(/-$/, ''))) {
+        if (i + 1 < body.length && joinLines([body[i].text, body[i + 1].text]) === want) {
+          idx = i;
+          span = 2;
+          break;
+        }
+        if (i + 2 < body.length && joinLines([body[i].text, body[i + 1].text, body[i + 2].text]) === want) {
+          idx = i;
+          span = 3;
+          break;
+        }
+      }
+    }
     if (idx < 0) warnings.push(`Kapitelanfang ${c.number} nicht gefunden`);
     starts.push(idx);
-    if (idx >= 0) from = idx + 1;
+    startSpans.push(span);
+    if (idx >= 0) from = idx + span;
   }
   const endOfChapters = (() => {
     const idx = body.findIndex((l, i) => i > from && (l.text === 'Schlussbetrachtung' || /^A\.\s+L(ö|oe)sungen/.test(l.text)));
     return idx < 0 ? body.length : idx;
   })();
 
-  // Lösungen aus den Anhängen
+  // Lösungen aus den Anhängen (Anhangsbuchstabe variabel, z. B. A. für Selbstüberprüfung ohne Text-Übungen)
   const solutionsInline = new Map<string, string>();
   const solutionsSelf = new Map<string, string>();
   const appendixStart = (re: RegExp) => body.findIndex((l, i) => i >= endOfChapters && re.test(l.text));
-  const aIdx = appendixStart(/^A\.\s+L(ö|oe)sungen der Übungen/);
-  const bIdx = appendixStart(/^B\.\s+L(ö|oe)sungen der Aufgaben/);
-  const laterAppendix = appendixToc.filter((a) => a.number > 'B.').map((a) => `${a.number} ${a.title}`);
+  const aIdx = appendixStart(/^[A-Z]\.\s+L(ö|oe)sungen der Übungen/);
+  const bIdx = appendixStart(/^[A-Z]\.\s+L(ö|oe)sungen der Aufgaben/);
+  const laterAppendix = appendixToc.filter((a) => !/^L(ö|oe)sungen/.test(a.title)).map((a) => `${a.number} ${a.title}`);
   const cIdx = body.findIndex((l, i) => i > Math.max(aIdx, bIdx) && laterAppendix.includes(l.text));
   const collect = (start: number, end: number, target: Map<string, string>) => {
     if (start < 0) return;
@@ -212,8 +269,7 @@ export function parseHeftPdfLines(all: PdfLine[], sourceFile: string): ParsedHef
     if (s < 0) return;
     const nextStart = starts.slice(ci + 1).find((x) => x >= 0);
     const end = nextStart ?? endOfChapters;
-    const headingWrapped = body[s].text !== `${c.number} ${c.title}`;
-    const lines = body.slice(s + (headingWrapped ? 2 : 1), end);
+    const lines = body.slice(s + startSpans[ci], end);
     const chapterId = `${heftId}-K${c.number}`;
     const sectionToc = toc.filter((e) => e.number.startsWith(`${c.number}.`));
     const sections: Section[] = [];
