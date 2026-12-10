@@ -15,6 +15,9 @@ if errorlevel 1 (
   exit /b 1
 )
 
+rem Windows-Kurzpfade (C:\Users\VORNAM~1\...) in den Langpfad wandeln, sonst liefert Vite seinen Client nicht aus
+for /f "usebackq delims=" %%L in (`node -p "require('fs').realpathSync.native(process.cwd())"`) do cd /d "%%L"
+
 curl.exe -s -f -o NUL --max-time 2 "%URL%" && goto open
 
 if not exist node_modules\vite (
