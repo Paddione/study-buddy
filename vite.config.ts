@@ -3,9 +3,11 @@ import { extname, resolve, sep } from 'node:path';
 import type { Connect, Plugin } from 'vite';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { resolveDataRoot } from './src/server/data-root';
+import { ensureDataRoot, packagesMiddleware } from './src/server/packages';
 import { progressMiddleware } from './src/server/progress';
 
-const DATA_ROOT = resolve(process.env.STUDY_BUDDY_DATA || '/mnt/f/study-buddy-content/_built');
+const DATA_ROOT = resolveDataRoot();
 const TYPES: Record<string, string> = { '.json': 'application/json; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.svg': 'image/svg+xml' };
 
 /** Liefert gebaute Lernpakete unter /data/ aus, ohne sie ins Bundle zu kopieren. */
@@ -29,10 +31,14 @@ function studyData(): Plugin {
   return {
     name: 'study-buddy-data',
     configureServer(server) {
+      ensureDataRoot(DATA_ROOT);
+      server.middlewares.use(packagesMiddleware(DATA_ROOT));
       server.middlewares.use(progressMiddleware(DATA_ROOT));
       server.middlewares.use(dataMiddleware());
     },
     configurePreviewServer(server) {
+      ensureDataRoot(DATA_ROOT);
+      server.middlewares.use(packagesMiddleware(DATA_ROOT));
       server.middlewares.use(progressMiddleware(DATA_ROOT));
       server.middlewares.use(dataMiddleware());
     },

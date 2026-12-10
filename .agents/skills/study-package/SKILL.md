@@ -6,10 +6,13 @@ description: Verarbeitet ein neues Lernpaket (Studienhefte als HTML oder PDF plu
 # Lernpaket verarbeiten
 
 Ein Lernpaket ist ein Ordner mit Studienheften eines Moduls und einer Vorgaben-Datei. Ergebnis ist ein
-gebautes Paket unter `$STUDY_BUDDY_DATA/<paket-id>/` (Standard `/mnt/f/study-buddy-content/_built`), das die
-App offline anzeigt. Alle Befehle laufen im Root des `study-buddy`-Repos; ein Worktree
-(`python3 ~/scripts/agent-workspace.py create --repo study-buddy <branch>`) ist nur nötig, wenn Parser-,
-Schema- oder App-Code geändert wird.
+gebautes Paket unter `<datenwurzel>/<paket-id>/`, das die App offline anzeigt. Die Datenwurzel ist
+`STUDY_BUDDY_DATA`, sonst `/mnt/f/study-buddy-content/_built` (falls vorhanden), sonst `_built/` im Repo;
+`npm run -s package -- list` zeigt sie in der ersten Zeile. Unten steht `$DATA` dafür
+(`DATA=$(npm run -s package -- list | head -1 | cut -d' ' -f2-)`). Alle Befehle laufen im Root des
+`study-buddy`-Repos. In der Umgebung des Repo-Eigners ist ein Worktree
+(`python3 ~/scripts/agent-workspace.py create --repo ~/study-buddy <branch>`) nötig, wenn Parser-, Schema-
+oder App-Code geändert wird; auf anderen Rechnern direkt im Klon arbeiten.
 
 ## Harte Regeln
 
@@ -88,7 +91,7 @@ Nach jeder Parser-Änderung: `npm test` grün, Import wiederholen.
 ## Schritt 4: Kernthemen-Zuordnung prüfen
 
 ```bash
-node -e 'const m=require(process.argv[1]); for (const c of m.chapters) console.log(c.id, c.title, JSON.stringify(c.coreTopics))' "${STUDY_BUDDY_DATA:-/mnt/f/study-buddy-content/_built}/<paket-id>/manifest.json"
+node -e 'const m=require(process.argv[1]); for (const c of m.chapters) console.log(c.id, c.title, JSON.stringify(c.coreTopics))' "$DATA/<paket-id>/manifest.json"
 ```
 
 Die Zuordnung kommt aus Wortstämmen der Kernthemen in Kapitel- und Abschnittsüberschriften. Fehlt ein
@@ -108,7 +111,7 @@ Für jedes Kapitel aus dem Manifest, in Heft- und Kapitelreihenfolge:
    Bei sehr langen Kapiteln zuerst mit `--max-words 25` einen Überblick holen und einzelne Abschnitte
    vollständig nachlesen, wenn eine Frage Details braucht.
 
-2. Datei `${STUDY_BUDDY_DATA:-/mnt/f/study-buddy-content/_built}/<paket-id>/generated/<kapitel-id>.json` schreiben
+2. Datei `$DATA/<paket-id>/generated/<kapitel-id>.json` schreiben
    (Schema `GeneratedChapterSchema` in `src/schema/package.ts`, vollständiges Beispiel in
    `tests/fixtures/generated/DEMO01-K1.json`):
 
@@ -185,10 +188,10 @@ gültige generierte Datei und prüft jeden `sectionRef` gegen die Abschnitte des
 ## Schritt 7: App starten und Stichprobe ansehen
 
 ```bash
-STUDY_BUDDY_DATA=/mnt/f/study-buddy-content/_built npm run dev
+npm run dev
 ```
 
-`http://localhost:5181/` öffnen. Bei mehreren Paketen wählt `?paket=<paket-id>` das Paket. Stichprobe:
+`http://localhost:5181/` öffnen (unter Windows ohne WSL: `start-windows.cmd`). Bei mehreren Paketen wählt `?paket=<paket-id>` das Paket. Stichprobe:
 ein Kapitel mit Kernthema öffnen, Diagramme rendern (kein roher Mermaid-Text), Studientext zeigt Bilder,
 Quiz lässt sich abschließen, Übungsliste zeigt alle Aufgaben des Pakets.
 

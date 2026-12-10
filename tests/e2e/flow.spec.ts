@@ -86,7 +86,7 @@ test('Lernfluss: Plan, Kapitel, Quiz, Übung, Neuladen, Export/Import', async ({
   await page.getByRole('radio', { name: 'Offen' }).check();
   await expect(page.locator('.save-state')).toHaveText('Gespeichert');
   await page.goto('/#/einstellungen');
-  await page.locator('input[type=file]').setInputFiles(file);
+  await page.getByLabel('Fortschritt importieren').setInputFiles(file);
   await expect(page.getByText(/Fortschritt importiert \(\d+ Einträge\)/)).toBeVisible();
   await page.goto('/#/uebungen/DEMO01-IDS21');
   await expect(page.getByRole('radio', { name: 'Gelöst' })).toBeChecked();

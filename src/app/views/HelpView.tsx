@@ -1,17 +1,15 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { PASS_THRESHOLD } from '../../schema/package';
 import { EXAM_LENGTHS, QUESTION_SHARE } from '../../exam/exam';
 import { BOX_INTERVALS, MISTAKE_EXIT_STREAK } from '../../review/review';
 import { SAVE_GAP_MS } from '../backup';
 import { TIER_INFO } from '../components/TierLadder';
-import { loadIndex, type PackageIndex } from '../data';
 import { pct } from '../format';
 import { href } from '../router';
-import { useApp } from '../state';
 
 /** Abschnitte der Hilfe; die ID ist zugleich `?abschnitt=` im Link (z. B. `#/hilfe?abschnitt=grafiken`). */
 const SECTIONS: [id: string, title: string][] = [
-  ['start', 'In fünf Schritten startklar'],
+  ['start', 'In sechs Schritten startklar'],
   ['kapitel', 'Ein Kapitel lernen'],
   ['grafiken', 'Interaktive Grafiken bedienen'],
   ['wiederholung', 'Wiederholung und Fehlerkorb'],
@@ -19,7 +17,8 @@ const SECTIONS: [id: string, title: string][] = [
   ['probeklausur', 'Probeklausur'],
   ['lernplan', 'Lernplan und Planstufen'],
   ['sicherung', 'Fortschritt und Sicherung'],
-  ['system', 'App starten und neue Lernpakete'],
+  ['system', 'App starten und eigene Hefte'],
+  ['pakete', 'Lernpakete austauschen'],
   ['bedienung', 'Tastatur und Barrierefreiheit'],
   ['probleme', 'Wenn etwas nicht klappt'],
 ];
@@ -35,32 +34,6 @@ function Section({ id, children }: { id: string; children: ReactNode }) {
       </h2>
       {children}
     </section>
-  );
-}
-
-function Packages() {
-  const { pkg } = useApp();
-  const [idx, setIdx] = useState<PackageIndex | null>(null);
-  useEffect(() => {
-    loadIndex().then(setIdx, () => setIdx(null));
-  }, []);
-  if (!idx || idx.packages.length < 2) return null;
-  return (
-    <>
-      <p>Auf diesem Rechner liegen mehrere Lernpakete. Ein Klick wechselt das Paket, jedes hat seinen eigenen Fortschritt:</p>
-      <ul className="help-packages">
-        {idx.packages.map((p) => (
-          <li key={p.id}>
-            {p.id === pkg ? (
-              <strong aria-current="true">{p.title} (geöffnet)</strong>
-            ) : (
-              <a href={`?paket=${encodeURIComponent(p.id)}${href()}`}>{p.title}</a>
-            )}{' '}
-            <span className="help-meta">{p.chapters} Kapitel</span>
-          </li>
-        ))}
-      </ul>
-    </>
   );
 }
 
@@ -96,7 +69,10 @@ export function HelpView({ section }: { section: string | null }) {
       <Section id="start">
         <ol className="help-steps">
           <li>
-            <strong>App öffnen.</strong> Unter Windows per Doppelklick auf <code>study-buddy.cmd</code> auf dem Desktop (siehe <a href={`${href('hilfe')}?abschnitt=system`}>App starten</a>).
+            <strong>App öffnen.</strong> Unter Windows per Doppelklick auf <code>start-windows.cmd</code> im Repo-Ordner (siehe <a href={`${href('hilfe')}?abschnitt=system`}>App starten</a>).
+          </li>
+          <li>
+            <strong>Lernpaket holen.</strong> Eine erhaltene <code>.studybuddy.zip</code> importieren (siehe <a href={`${href('hilfe')}?abschnitt=pakete`}>Lernpakete austauschen</a>) oder eigene Hefte verarbeiten lassen.
           </li>
           <li>
             <strong>Lernplan anlegen.</strong> Unter <a href={href('plan')}>Lernplan</a> Klausurdatum, Stunden pro Woche und Lerntage eintragen und auf „Plan speichern“ klicken. Danach wählst du eine Planstufe.
@@ -210,25 +186,48 @@ export function HelpView({ section }: { section: string | null }) {
         <h3>Starten</h3>
         <ul>
           <li>
-            <strong>Windows:</strong> Doppelklick auf <code>study-buddy.cmd</code> auf dem Desktop. Das Skript startet den Server in WSL und öffnet den Browser unter <code>http://localhost:5181/</code>. Das Fenster „study-buddy“ hält den Server; schließen beendet ihn. Läuft er schon, öffnet das Skript nur den Browser.
+            <strong>Windows:</strong> im Repo-Ordner doppelt auf <code>start-windows.cmd</code> klicken. Beim ersten Start installiert das Skript die Abhängigkeiten, danach startet es den Server und öffnet <code>http://localhost:5181/</code>. Das Fenster „study-buddy“ hält den Server; schließen beendet ihn.
           </li>
           <li>
-            <strong>WSL direkt:</strong> im Ordner <code>~/study-buddy</code> den Befehl <code>npm run dev</code> ausführen und <code>http://localhost:5181/</code> öffnen.
+            <strong>Windows mit WSL:</strong> <code>scripts\windows\study-buddy.cmd</code> startet den Server in WSL (Distribution und Pfade stehen oben im Skript).
+          </li>
+          <li>
+            <strong>macOS, Linux, WSL:</strong> im Repo-Ordner <code>npm install</code>, dann <code>npm run dev</code> und <code>http://localhost:5181/</code> öffnen.
           </li>
         </ul>
-        <Packages />
-        <h3>Neues Lernpaket</h3>
+        <h3>Eigene Hefte verarbeiten</h3>
         <ol className="help-steps">
           <li>
-            Hefte als HTML oder PDF und die Klausurvorgaben als <code>Vorgaben.txt</code> zusammen in einen Ordner unter <code>F:\study-buddy-content</code> legen.
+            Hefte als HTML oder PDF und die Klausurvorgaben als <code>Vorgaben.txt</code> in einen Ordner legen, z. B. <code>content/&lt;modul&gt;</code> im Repo-Ordner. Dieser Ordner wird nie hochgeladen.
           </li>
           <li>
-            Den Agenten bitten, das Paket zu verarbeiten, z. B. „Verarbeite das neue Lernpaket in F:\study-buddy-content\&lt;Ordner&gt;“. Er folgt dem Skill <code>study-package</code>: Hefte importieren, prüfen und je Kapitel Erklärung, Grafiken, Merkkarten und Quiz erzeugen.
+            Im Repo-Ordner einen Coding-Agenten wie Claude Code starten und ihn bitten: „Verarbeite das neue Lernpaket in content/&lt;modul&gt;“. Er folgt dem Skill <code>study-package</code>: Hefte importieren, prüfen und je Kapitel Erklärung, Grafiken, Merkkarten und Quiz erzeugen.
           </li>
-          <li>App neu laden. Sobald mehr als ein Paket da ist, steht oben in diesem Abschnitt eine Auswahl.</li>
+          <li>App neu laden; unter <a href={href('einstellungen')}>Einstellungen</a>, „Lernpakete“, wechselst du zwischen Paketen.</li>
         </ol>
         <p className="help-meta">
-          Das Studienmaterial bleibt lokal auf F:, gebaute Pakete liegen unter <code>F:\study-buddy-content\_built</code>. Für Fortgeschrittene: <code>npm run ingest</code>, <code>npm run validate</code> und <code>npm run digest</code>, siehe README.
+          Ohne Agenten baut <code>npm run ingest -- --source &lt;ordner&gt; --package &lt;id&gt;</code> das Paket aus den Heften; Erklärungen, Merkkarten und Quiz fehlen dann noch. Details in der README.
+        </p>
+      </Section>
+
+      <Section id="pakete">
+        <p>
+          Ein ganzes Modul lässt sich als eine Datei weitergeben, etwa an Kommilitoninnen und Kommilitonen oder auf einen zweiten Rechner. Unter <a href={href('einstellungen')}>Einstellungen</a>, „Lernpakete“:
+        </p>
+        <dl className="help-terms">
+          <div>
+            <dt>Exportieren</dt>
+            <dd>Lädt <code>&lt;paket&gt;.studybuddy.zip</code> herunter: alle Kapitel, Erklärungen, Grafiken, Merkkarten, Quizfragen, Übungen und Bilder. Dein Fortschritt ist nicht enthalten.</dd>
+          </div>
+          <div>
+            <dt>Importieren</dt>
+            <dd>
+              Datei auswählen; die App prüft das Paket vollständig und übernimmt es erst dann. Gibt es das Paket schon, fragt sie nach: „Ersetzen“ tauscht die Inhalte aus, dein Fortschritt bleibt. Ohne Lernpaket bietet schon der Startbildschirm den Import an.
+            </dd>
+          </div>
+        </dl>
+        <p className="help-meta">
+          Paketdateien enthalten urheberrechtlich geschütztes Studienmaterial. Gib sie nur privat weiter und lade sie nirgends öffentlich hoch; das Repo nimmt sie nicht an.
         </p>
       </Section>
 
@@ -243,8 +242,12 @@ export function HelpView({ section }: { section: string | null }) {
       <Section id="probleme">
         <dl className="help-terms">
           <div>
-            <dt>„Lernpaket nicht erreichbar“ oder „Noch kein Lernpaket“</dt>
-            <dd>Ist Laufwerk F: eingehängt und liegt das Paket unter <code>F:\study-buddy-content\_built</code>? Danach die Seite neu laden.</dd>
+            <dt>„Noch kein Lernpaket“</dt>
+            <dd>Paketdatei auf dem Startbildschirm importieren oder eigene Hefte verarbeiten. Welcher Datenordner gilt, steht unter Einstellungen, „Lernpakete“.</dd>
+          </div>
+          <div>
+            <dt>„Lernpaket nicht erreichbar“</dt>
+            <dd>Läuft der Server noch (Fenster „study-buddy“)? Danach die Seite neu laden.</dd>
           </div>
           <div>
             <dt>„Zeitbudget reicht nicht“</dt>

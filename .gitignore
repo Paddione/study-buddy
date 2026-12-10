@@ -13,4 +13,5 @@ _built/
 !.agents/skills/study-package/
 tests/.tmp/
 progress*.json
+*.studybuddy.zip
 .progress*.tmp

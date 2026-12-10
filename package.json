@@ -4,6 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Lokale Lern-App für Studienhefte und Klausurvorgaben",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -11,6 +14,7 @@
     "ingest": "tsx src/cli/ingest.ts",
     "validate": "tsx src/cli/validate.ts",
     "digest": "tsx src/cli/digest.ts",
+    "package": "tsx src/cli/package.ts",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "e2e": "playwright test",

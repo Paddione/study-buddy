@@ -8,26 +8,59 @@ und offline im Browser gelernt: Lernplan bis zum Klausurtermin, Kapitelansicht, 
 Studienmaterial bleibt lokal. Dieses Repo enthält nur Code, Schemas, selbst geschriebene Test-Fixtures und
 den Skill. `npm run check:content` verhindert, dass Hefte oder gebaute Pakete eingecheckt werden.
 
-## Start
+## Schnellstart auf einem neuen Rechner
+
+Voraussetzungen: [Git](https://git-scm.com) und [Node.js](https://nodejs.org) ab 22.12 (LTS genügt).
+
+```bash
+git clone https://github.com/Paddione/study-buddy.git
+cd study-buddy
+```
+
+- **Windows:** im Ordner `study-buddy` doppelt auf `start-windows.cmd` klicken. Beim ersten Start installiert
+  das Skript die Abhängigkeiten (einige Minuten), dann öffnet sich `http://localhost:5181/`. Das Fenster
+  „study-buddy“ hält den Server; schließen beendet ihn.
+- **macOS, Linux, WSL:** `npm install`, dann `npm run dev` und `http://localhost:5181/` öffnen.
+
+Danach gibt es zwei Wege zu einem Lernpaket:
+
+1. **Fertiges Paket importieren:** Eine erhaltene `<paket>.studybuddy.zip` auf dem Startbildschirm
+   („Noch kein Lernpaket“) oder unter Einstellungen → Lernpakete importieren. Per Kommandozeile:
+   `npm run package -- import --file <datei>`.
+2. **Eigene Hefte verarbeiten:** siehe [Eigene Hefte](#eigene-hefte).
+
+Gebaute Pakete liegen in der Datenwurzel: `STUDY_BUDDY_DATA`, sonst `/mnt/f/study-buddy-content/_built`
+(falls vorhanden), sonst `_built/` im Repo-Ordner. Einstellungen → Lernpakete und `npm run package -- list`
+zeigen, welche gilt. `_built/` und `content/` sind per `.gitignore` ausgeschlossen.
+
+## Start in der Umgebung des Eigners (WSL, Laufwerk F:)
 
 Unter Windows: Doppelklick auf `study-buddy.cmd` (Kopie von [`scripts/windows/study-buddy.cmd`](scripts/windows/study-buddy.cmd)
 auf dem Desktop). Das Skript startet per `wsl.exe -d k3d-dev` in `~/study-buddy` den Dev-Server mit
 `STUDY_BUDDY_DATA=/mnt/f/study-buddy-content/_built`, wartet, bis `http://localhost:5181/` antwortet, und öffnet
-den Browser. Läuft der Server schon, öffnet es nur den Browser. Das Fenster „study-buddy“ hält den Server; schließen
-beendet ihn. Distribution, Port und Datenpfad stehen oben im Skript. `study-buddy.cmd --kein-browser` startet nur
-den Server. Nach Änderungen am Skript die Desktop-Kopie erneuern.
+den Browser. Läuft der Server schon, öffnet es nur den Browser. Distribution, Port und Datenpfad stehen oben im
+Skript. `study-buddy.cmd --kein-browser` startet nur den Server. Nach Änderungen am Skript die Desktop-Kopie
+erneuern.
 
-In WSL:
+## Lernpakete austauschen
 
-```bash
-npm install
-npm run ingest -- --source /mnt/f/study-buddy-content --package srn2ps
-npm run validate -- --package srn2ps
-npm run dev            # http://localhost:5181/
-```
+Ein ganzes Modul wandert als eine Datei `<paket-id>.studybuddy.zip`: Marker `study-buddy-package.json` plus der
+Paketordner (Manifest, Kapitel, generierte Inhalte, Übungen, Bilder). Persönlicher Fortschritt
+(`progress*.json`) ist nie enthalten.
 
-Gebaute Pakete liegen unter `/mnt/f/study-buddy-content/_built/<paket-id>/` (`STUDY_BUDDY_DATA`
-überschreibt den Pfad).
+- App: Einstellungen → Lernpakete, je Paket „Exportieren“, dazu „Lernpaket importieren“. Ohne Paket bietet der
+  Startbildschirm den Import an.
+- CLI: `npm run package -- export --package <id> [--out <datei>]`, `npm run package -- import --file <datei> [--replace]`,
+  `npm run package -- list`.
+
+Der Import entpackt in einen Zwischenordner, prüft das Paket vollständig (`validatePackage`, Stadium `full`)
+und übernimmt es erst dann. Ein vorhandenes Paket gleicher ID wird nur mit Bestätigung („Ersetzen“ bzw.
+`--replace`) ausgetauscht; dessen Fortschrittsdateien bleiben. Abgelehnt werden fremde Dateien, Pfade außerhalb
+des Pakets, neuere Formatversionen und Archive über 512 MB (1 GB entpackt). Die Endpunkte
+`/api/packages[/<id>/export|/import]` nehmen nur Anfragen von diesem Rechner an.
+
+Paketdateien enthalten urheberrechtlich geschütztes Studienmaterial: nur privat weitergeben, nie ins Repo oder
+öffentlich hochladen. `.gitignore` und `npm run check:content` blockieren `*.zip`.
 
 ## Fortschritt und Sicherung
 
@@ -40,9 +73,22 @@ sie, welcher Stand gilt. Die Einstellungen zeigen die letzte Sicherung und Schre
 JSON-Datei gibt es dort weiterhin. Sicherungen enthalten den persönlichen Lernstand und gehören nicht ins Repo
 (`.gitignore`, `npm run check:content`).
 
-## Neues Lernpaket
+## Eigene Hefte
 
-Ablauf, Regeln und Datenformat: Skill [`.agents/skills/study-package/SKILL.md`](.agents/skills/study-package/SKILL.md).
+1. Hefte als HTML oder PDF und die Klausurvorgaben als `Vorgaben.txt` in einen Ordner legen, z. B.
+   `content/<modul>/` im Repo-Ordner (ignoriert, wird nie hochgeladen).
+2. Rohpaket bauen und prüfen:
+
+   ```bash
+   npm run ingest -- --source content/<modul> --package <paket-id>
+   npm run validate -- --package <paket-id> --stage ingest
+   ```
+
+3. Erklärungen, Grafiken, Merkkarten und Quiz je Kapitel erzeugt ein Coding-Agent. Mit
+   [Claude Code](https://claude.com/claude-code) im Repo-Ordner: „Verarbeite das neue Lernpaket in
+   content/<modul>“. Der Agent folgt dem Skill [`.agents/skills/study-package/SKILL.md`](.agents/skills/study-package/SKILL.md)
+   (Ablauf, Regeln, Datenformat) und schließt mit `npm run validate -- --package <paket-id>` → `GÜLTIG` ab.
+4. App neu laden. Das fertige Paket lässt sich wie oben exportieren und weitergeben.
 
 ## Befehle
 
@@ -51,4 +97,5 @@ Ablauf, Regeln und Datenformat: Skill [`.agents/skills/study-package/SKILL.md`](
 | `npm run ingest -- --source <ordner> --package <id>` | Hefte importieren, Bilder extrahieren, Paket bauen |
 | `npm run validate -- --package <id> [--stage ingest]` | Paket prüfen (Aufgabenabgleich, Bilder, generierte Inhalte) |
 | `npm run digest -- --package <id> --chapter <kapitel-id>` | Kapitel als Klartext für die Generierung |
+| `npm run package -- list \| export --package <id> \| import --file <datei> [--replace]` | Pakete anzeigen, als `.studybuddy.zip` exportieren, importieren |
 | `npm run verify` | Content-Check, Typecheck, Vitest, Build, Playwright |

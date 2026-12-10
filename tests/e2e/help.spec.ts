@@ -6,12 +6,12 @@ test('Hilfe: Navigation, Inhalt aus den App-Regeln, Sprungmarken und Einstieg vo
   await page.goto('/');
   await page.locator('.page-head .lede').getByRole('link', { name: 'Hilfe' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Hilfe' })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'In fünf Schritten startklar' })).toBeFocused();
+  await expect(page.getByRole('heading', { level: 2, name: 'In sechs Schritten startklar' })).toBeFocused();
 
   // Inhaltsverzeichnis und Abschnitte
   const toc = page.getByRole('navigation', { name: 'Inhalt der Hilfe' });
-  await expect(toc.getByRole('link')).toHaveCount(11);
-  await expect(page.locator('.help-section')).toHaveCount(11);
+  await expect(toc.getByRole('link')).toHaveCount(12);
+  await expect(page.locator('.help-section')).toHaveCount(12);
 
   // Zahlen kommen aus den Konstanten der App
   await expect(page.locator('#hilfe-kapitel')).toContainText('Ab 80 % richtig gilt das Kapitel als bestanden');
@@ -20,6 +20,7 @@ test('Hilfe: Navigation, Inhalt aus den App-Regeln, Sprungmarken und Einstieg vo
   await expect(page.locator('#hilfe-probeklausur')).toContainText('Kurz 30 min, Normal 60 min, Lang 90 min');
   for (const tier of ['Mindestplan', 'Ausreichender Plan', 'Vollumfänglicher Plan']) await expect(page.locator('#hilfe-lernplan dt', { hasText: tier })).toBeVisible();
   await expect(page.locator('#hilfe-sicherung')).toContainText('höchstens alle 10 Sekunden');
+  await expect(page.locator('#hilfe-pakete')).toContainText('.studybuddy.zip');
   await expectAccessible(page, 'Hilfe');
 
   // Sprungmarke per Inhaltsverzeichnis

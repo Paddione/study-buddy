@@ -1,4 +1,5 @@
 import { BackupGate } from './components/BackupGate';
+import { PackageTransfer } from './components/PackageTransfer';
 import { href, useRoute } from './router';
 import { AppProvider, useApp } from './state';
 import { ChapterView } from './views/ChapterView';
@@ -97,7 +98,11 @@ export function App() {
           {s.status === 'empty' && (
             <div>
               <h1>Noch kein Lernpaket</h1>
-              <p>Importiere Studienhefte mit <code>npm run ingest -- --source &lt;ordner&gt; --package &lt;id&gt;</code> und lade die Seite neu.</p>
+              <p>Hast du eine Paketdatei (<code>.studybuddy.zip</code>) bekommen? Dann importiere sie hier.</p>
+              <PackageTransfer exportList={false} />
+              <p>
+                Eigene Hefte verarbeitest du mit <code>npm run ingest -- --source &lt;ordner&gt; --package &lt;id&gt;</code> und lässt danach Erklärungen, Merkkarten und Quiz erzeugen; die Schritte stehen in der README unter „Eigene Hefte“.
+              </p>
             </div>
           )}
           {s.status === 'error' && (
@@ -105,7 +110,7 @@ export function App() {
               <h1>Lernpaket nicht erreichbar</h1>
               <p>{s.message}</p>
               <p>
-                Prüfe, ob das Datenverzeichnis existiert (<code>STUDY_BUDDY_DATA</code>, Standard <code>/mnt/f/study-buddy-content/_built</code>) und <code>index.json</code> enthält.
+                Prüfe, ob der Server läuft und das Datenverzeichnis erreichbar ist (<code>STUDY_BUDDY_DATA</code>, sonst F: oder <code>_built/</code> im Repo-Ordner).
               </p>
             </div>
           )}

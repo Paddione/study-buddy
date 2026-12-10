@@ -28,6 +28,7 @@ for (const f of files) {
   if (/(^|\/)(_built|content)\//.test(f)) violations.push(`${f}: gebautes Paket oder Quellordner`);
   if (/(^|\/)(chapters|generated)\/[^/]+\.json$/.test(f) && !FIXTURES.test(f)) violations.push(`${f}: Paketdaten außerhalb tests/fixtures/`);
   if (/(^|\/)(exercises|manifest)\.json$/.test(f) && !FIXTURES.test(f)) violations.push(`${f}: Paketdaten außerhalb tests/fixtures/`);
+  if (/\.studybuddy\.zip$/.test(lower) || (lower.endsWith('.zip') && !FIXTURES.test(f))) violations.push(`${f}: Paket- oder ZIP-Archiv (enthält Studienmaterial)`);
   if (/(^|\/)\.?progress[^/]*\.(json|tmp)$/.test(f)) violations.push(`${f}: Fortschrittssicherung (persönlicher Lernstand)`);
   const st = lstatSync(abs);
   if (!st.isFile()) continue;

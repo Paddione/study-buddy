@@ -7,10 +7,14 @@ import { parseHeftHtml } from './html.js';
 import { parseHeftPdf } from './pdf.js';
 import { matchCoreTopics, parseVorgaben } from './vorgaben.js';
 
-export const DEFAULT_DATA_ROOT = '/mnt/f/study-buddy-content/_built';
+import { updateIndex } from './package-index.js';
+import { resolveDataRoot } from '../server/data-root.js';
 
+export { updateIndex };
+
+/** Datenwurzel für die CLI, siehe `resolveDataRoot`. */
 export function dataRoot(): string {
-  return process.env.STUDY_BUDDY_DATA || DEFAULT_DATA_ROOT;
+  return resolveDataRoot();
 }
 
 export interface BuildOptions {
@@ -125,15 +129,4 @@ export async function buildPackage(opts: BuildOptions): Promise<BuildReport> {
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2));
   updateIndex(opts.out);
   return { packageDir: dir, hefte: report, warnings };
-}
-
-/** `index.json` im Datenwurzelverzeichnis listet alle Pakete für die App. */
-export function updateIndex(root: string): void {
-  const packages = readdirSync(root, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && existsSync(join(root, d.name, 'manifest.json')))
-    .map((d) => {
-      const m = JSON.parse(readFileSync(join(root, d.name, 'manifest.json'), 'utf8')) as Manifest;
-      return { id: m.id, title: m.title, chapters: m.chapters.length };
-    });
-  writeFileSync(join(root, 'index.json'), JSON.stringify({ packages }, null, 2));
 }

@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { MIN_CALIBRATION_CHAPTERS } from '../../planner/planner';
 import { saveBackup, useBackupStatus } from '../backup';
 import { fmtStamp } from '../components/BackupGate';
+import { PackageTransfer } from '../components/PackageTransfer';
 import { hours } from '../format';
 import { useApp } from '../state';
 import { store } from '../store';
@@ -152,6 +153,13 @@ export function SettingsView() {
             {msg.text}
           </p>
         )}
+      </section>
+      <section aria-labelledby="pakete-h">
+        <h2 id="pakete-h">Lernpakete</h2>
+        <p>
+          Ein ganzes Modul als eine Datei weitergeben oder auf einen anderen Rechner bringen: Exportieren erzeugt <code>&lt;paket&gt;.studybuddy.zip</code> mit Kapiteln, Erklärungen, Grafiken, Merkkarten, Quiz und Übungen. Dein Fortschritt ist nicht enthalten. Beim Import prüft die App das Paket vollständig, bevor sie es übernimmt.
+        </p>
+        <PackageTransfer current={pkg} />
       </section>
       <section aria-labelledby="hefte-h">
         <h2 id="hefte-h">Hefte im Paket</h2>
