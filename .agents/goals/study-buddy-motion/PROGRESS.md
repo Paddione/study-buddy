@@ -1,6 +1,6 @@
 # Progress: study-buddy-motion
 
-Prozent: 86 %
+Prozent: 100 %
 
 ## Erledigt
 - 2026-12-10: Kriterium 1 — Beleg: `npx vitest run tests/unit/motion-tokens.test.ts` → 4/4 grün (Tokens `--motion-fast` 150 ms, `--motion-base` 250 ms, `--motion-slow` 400 ms, `--motion-celebrate` 900 ms in `:root`; jede `transition`/`animation` nutzt Tokens; Übergänge nur `transform`/`opacity`/`visibility`; Keyframes nur `transform`/`opacity`). Commit `e5c82b2`.
@@ -9,9 +9,10 @@ Prozent: 86 %
 - 2026-12-10: Kriterium 4 — Beleg: axe (WCAG 2.0/2.1 A+AA) ohne `serious`/`critical` nach Abklingen der Animationen auf Kapitel (Karte gedreht), Quiz (Rückmeldung), Quiz-Ergebnis (Feier), Übersicht, Wiederholung (Karte) und Probeklausur, dazu reduziert auf der Übersicht. Dabei behoben: `label-content-name-mismatch` an der Kartenschaltfläche (aria-label ersetzt durch sichtbaren Text plus Hinweis `umdrehen für Antwort`).
 - 2026-12-10: Kriterium 5 — Beleg: echtes Paket SRN2PS (Kopie im Scratchpad, damit keine Sicherung nach F: geschrieben wird), Skript `.artifacts/shots-motion.mjs`; unter `.artifacts/study-buddy-motion/`: `karte-dreht-1440.png`, `karte-gedreht-{1440,390}.png`, `quiz-falsch-{1440,390}.png`, `quiz-richtig-{1440,390}.png`, `quiz-feier-{1440,390}.png`, `uebersicht-zaehlt-{1440,390}.png`, `uebersicht-{1440,390}.png`, Video `motion-clip-1440.webm` (13,3 s). Dabei behoben: gewählte Antwort blieb nach dem Prüfen im Auswahl-Blau statt rot/grün (Spezifität von `.mc-option:has(input:checked)`), Test prüft jetzt die rote Randfarbe.
 - 2026-12-10: Kriterium 6 — Beleg: `npm run verify` Exit 0 (Content-Check ok, `tsc -b`, Vitest 57/57, Build, Playwright 18/18); `node scripts/check-no-content.mjs --count` → `0`; Abschluss per `python3 ~/scripts/agent-workspace.py land` (ff auf `origin/main`).
+- 2026-12-10: Kriterium 7 — Beleg: Eigner hat Ton und Wirkung anhand von `.artifacts/study-buddy-motion/` (Screenshots, `motion-clip-1440.webm`) im Chat freigegeben („freigegeben“).
 
 ## Nächste Schritte
-- Eigner sieht `.artifacts/study-buddy-motion/` (Screenshots und `motion-clip-1440.webm`) und bestätigt den Ton oder nennt Änderungen; danach Kriterium 7 eintragen und auf 100 % setzen.
+- Keine.
 
 ## Offene Punkte
-- Kriterium 7 (Eigner-Abnahme des Tons) wartet auf das Urteil des Eigners.
+- Keine.
