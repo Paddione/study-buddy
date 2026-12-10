@@ -1,6 +1,7 @@
 # Goal: study-buddy-motion
 
 health_goals: [G-STUDY01]
+plan_refs: [.agents/plans/study-buddy-motion/tasks.md]
 
 ## Objective
 study-buddy reagiert spürbar auf das, was die lernende Person tut: Merkkarten drehen sich, Quizantworten bekommen eine sichtbare Rückmeldung, ein bestandenes Kapitel wird dezent gefeiert, Fortschrittszahlen und die Lernroute füllen sich animiert. Der Ton ist ruhig-lebendig: kurze, weiche Bewegungen ohne Ton, die beim Lesen nicht ablenken. Wer reduzierte Bewegung eingestellt hat, bekommt dieselben Zustände ohne Animation.
