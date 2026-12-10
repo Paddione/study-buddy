@@ -2187,6 +2187,334 @@ textarea:focus-visible {
   }
 }
 
+/* ---------- Interaktive Visuals: Ablauf (sequence) und Aufbau (reveal) ---------- */
+
+.visual-hint {
+  display: block;
+  font-size: var(--step--1);
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.seq-stage {
+  padding: 1rem 0.75rem 0.5rem;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-m);
+}
+
+.seq-actors,
+.seq-row {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+}
+
+.seq-actor {
+  justify-self: center;
+  max-width: 100%;
+  padding: 0.25rem 0.55rem;
+  font-size: var(--step--1);
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}
+
+.seq-actor.is-active {
+  background: var(--signal-soft);
+  border-color: var(--signal);
+}
+
+.seq-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0 0;
+}
+
+.seq-row {
+  position: relative;
+  min-height: 3.6rem;
+  animation: fade-rise var(--motion-base) var(--ease-out);
+}
+
+.seq-life {
+  background: linear-gradient(var(--line), var(--line)) center / 2px 100% no-repeat;
+}
+
+.seq-arrow {
+  position: absolute;
+  bottom: 0.7rem;
+  left: calc((var(--lo) + 0.5) / var(--n) * 100%);
+  width: calc(var(--span) / var(--n) * 100%);
+  height: 2px;
+  background: var(--ink-soft);
+  transform-origin: left center;
+  animation: fill-x var(--motion-slow) var(--ease-out);
+}
+
+.seq-arrow.to-left {
+  transform-origin: right center;
+}
+
+.seq-arrow::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  border: 6px solid transparent;
+}
+
+.seq-arrow.to-right::after {
+  right: -2px;
+  border-left: 9px solid var(--ink-soft);
+  border-right: 0;
+}
+
+.seq-arrow.to-left::after {
+  left: -2px;
+  border-right: 9px solid var(--ink-soft);
+  border-left: 0;
+}
+
+.seq-arrow.is-self {
+  width: auto;
+  height: auto;
+  bottom: 0.45rem;
+  max-width: calc(100% / var(--n) * 1.6);
+  padding: 0.15rem 0.5rem;
+  translate: -50% 0;
+  background: var(--surface);
+  border: 2px dashed var(--ink-soft);
+  border-radius: var(--radius-s);
+  animation: pop var(--motion-base) var(--ease-spring);
+}
+
+.seq-arrow.is-self::after {
+  content: none;
+}
+
+.seq-label {
+  position: absolute;
+  bottom: 6px;
+  left: -0.75rem;
+  right: -0.75rem;
+  font-size: var(--step--1);
+  line-height: 1.2;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.seq-arrow.is-self .seq-label {
+  position: static;
+  display: block;
+}
+
+.seq-num {
+  position: absolute;
+  top: -0.6rem;
+  left: -0.6rem;
+  display: grid;
+  place-items: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--ink-soft);
+}
+
+.seq-arrow.to-left .seq-num {
+  left: auto;
+  right: -0.6rem;
+}
+
+.seq-row.is-current .seq-arrow:not(.is-self),
+.seq-row.is-current .seq-num {
+  background: var(--signal);
+}
+
+.seq-row.is-current .seq-arrow.is-self {
+  border-color: var(--signal);
+  background: var(--signal-soft);
+}
+
+.seq-row.is-current .seq-arrow.to-right::after {
+  border-left-color: var(--signal);
+}
+
+.seq-row.is-current .seq-arrow.to-left::after {
+  border-right-color: var(--signal);
+}
+
+.seq-row.is-current .seq-label {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.seq-detail {
+  margin-top: 0.75rem;
+  padding: 0.6rem 1rem;
+  border-left: 5px solid var(--signal);
+  background: var(--signal-soft);
+}
+
+.seq-detail-body {
+  animation: fade-rise var(--motion-base) var(--ease-out);
+}
+
+.seq-detail p {
+  margin: 0.25rem 0;
+}
+
+.seq-detail-head {
+  font-weight: 700;
+}
+
+.seq-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.seq-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  list-style: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+}
+
+.seq-dots button {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: radial-gradient(circle, var(--line) 0 5px, transparent 6px);
+  cursor: pointer;
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+.seq-dots button.is-done {
+  background: radial-gradient(circle, var(--signal) 0 5px, transparent 6px);
+}
+
+.seq-dots button[aria-current='step'] {
+  transform: scale(1.35);
+}
+
+.reveal-intro {
+  margin-top: 0;
+}
+
+.reveal-parts {
+  display: grid;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.reveal-grid .reveal-parts {
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+}
+
+.reveal-part > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-left-width: 8px;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+.reveal-part:nth-child(3n + 1) > button {
+  border-left-color: var(--signal);
+}
+
+.reveal-part:nth-child(3n + 2) > button {
+  border-left-color: var(--pass);
+}
+
+.reveal-part:nth-child(3n) > button {
+  border-left-color: var(--caution-line);
+}
+
+.reveal-part > button:hover {
+  transform: translateX(3px);
+}
+
+.reveal-part.is-open > button {
+  background: var(--surface);
+}
+
+.reveal-mark {
+  position: relative;
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  transition: transform var(--motion-base) var(--ease-spring);
+}
+
+.reveal-mark::before,
+.reveal-mark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  height: 2px;
+  background: currentColor;
+}
+
+.reveal-mark::after {
+  transform: rotate(90deg);
+}
+
+.reveal-part.is-open .reveal-mark {
+  transform: rotate(135deg);
+}
+
+.reveal-detail {
+  margin: 0.25rem 0 0.25rem 0.5rem;
+  padding: 0.5rem 1rem;
+  border-left: 4px solid var(--signal);
+  background: var(--signal-soft);
+  animation: fade-rise var(--motion-base) var(--ease-out);
+}
+
+.reveal-detail p {
+  margin: 0;
+}
+
+.reveal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.reveal-count {
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+
 /* ---------- Bewegung (Tokens in :root, abgeschaltet bei prefers-reduced-motion) ---------- */
 
 .page {

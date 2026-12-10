@@ -82,11 +82,60 @@ export type Manifest = z.infer<typeof ManifestSchema>;
 
 /* ---------- Vom Agenten generierte Lerninhalte je Kapitel ---------- */
 
-export const VisualSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('mermaid'), title: z.string().min(1), code: z.string().min(10) }),
-  z.object({ type: z.literal('table'), title: z.string().min(1), columns: z.array(z.string()).min(2), rows: z.array(z.array(z.string())).min(1) }),
-]);
+/** Ein Schritt eines Ablaufs: Nachricht von Akteur `from` an `to` (gleicher Index = Aktion am Ort). */
+export const SequenceStepSchema = z.object({
+  from: z.number().int().nonnegative(),
+  to: z.number().int().nonnegative(),
+  label: z.string().min(1).max(40),
+  detail: z.string().min(10),
+});
+
+/** Ein aufdeckbarer Bereich eines Aufbaus (Schicht, Zone, Rolle). */
+export const RevealPartSchema = z.object({
+  label: z.string().min(1).max(60),
+  detail: z.string().min(10),
+});
+
+const SequenceVisualSchema = z.object({
+  type: z.literal('sequence'),
+  title: z.string().min(1),
+  /** Abschnittsnummer im Heft wie bei Quizfragen */
+  sectionRef: z.string().min(1),
+  actors: z.array(z.string().min(1).max(30)).min(2).max(5),
+  steps: z.array(SequenceStepSchema).min(2).max(12),
+});
+
+const RevealVisualSchema = z.object({
+  type: z.literal('reveal'),
+  title: z.string().min(1),
+  sectionRef: z.string().min(1),
+  /** stack = übereinanderliegende Schichten, grid = nebeneinanderliegende Bereiche */
+  layout: z.enum(['stack', 'grid']).default('stack'),
+  intro: z.string().min(10).optional(),
+  parts: z.array(RevealPartSchema).min(2).max(8),
+});
+
+export const VisualSchema = z
+  .discriminatedUnion('type', [
+    z.object({ type: z.literal('mermaid'), title: z.string().min(1), code: z.string().min(10) }),
+    z.object({ type: z.literal('table'), title: z.string().min(1), columns: z.array(z.string()).min(2), rows: z.array(z.array(z.string())).min(1) }),
+    SequenceVisualSchema,
+    RevealVisualSchema,
+  ])
+  .superRefine((v, ctx) => {
+    if (v.type !== 'sequence') return;
+    v.steps.forEach((s, i) => {
+      for (const k of ['from', 'to'] as const)
+        if (s[k] >= v.actors.length) ctx.addIssue({ code: 'custom', path: ['steps', i, k], message: `Akteur ${s[k]} gibt es nicht (${v.actors.length} Akteure)` });
+    });
+  });
 export type Visual = z.infer<typeof VisualSchema>;
+export type SequenceVisual = Extract<Visual, { type: 'sequence' }>;
+export type RevealVisual = Extract<Visual, { type: 'reveal' }>;
+
+/** Visual-Typen, die die lernende Person selbst bedient. */
+export const INTERACTIVE_VISUALS = ['sequence', 'reveal'] as const;
+export const isInteractiveVisual = (v: Visual): v is SequenceVisual | RevealVisual => (INTERACTIVE_VISUALS as readonly string[]).includes(v.type);
 
 const QuizBase = {
   id: z.string(),

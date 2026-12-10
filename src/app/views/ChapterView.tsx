@@ -3,6 +3,8 @@ import type { Block, Chapter, GeneratedChapter } from '../../schema/package';
 import { ExerciseCard } from '../components/ExerciseCard';
 import { Html } from '../components/Html';
 import { Mermaid } from '../components/Mermaid';
+import { RevealVisual } from '../components/RevealVisual';
+import { SequenceVisual } from '../components/SequenceVisual';
 import { RichText } from '../components/RichText';
 import { ChapterBadge } from '../components/Status';
 import { assetUrl, loadChapter, loadGenerated } from '../data';
@@ -93,6 +95,8 @@ function Explanation({ gen }: { gen: GeneratedChapter }) {
 }
 
 function Visual({ v }: { v: GeneratedChapter['visuals'][number] }) {
+  if (v.type === 'sequence') return <SequenceVisual v={v} />;
+  if (v.type === 'reveal') return <RevealVisual v={v} />;
   return (
     <figure className="visual">
       {v.type === 'mermaid' ? (

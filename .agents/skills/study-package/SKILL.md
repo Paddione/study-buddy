@@ -118,7 +118,7 @@ Für jedes Kapitel aus dem Manifest, in Heft- und Kapitelreihenfolge:
    | `summary` | 2 bis 4 Sätze (≥ 40 Zeichen): worum es geht und warum es für die Klausur zählt |
    | `keyPoints` | 3 bis 8 Kernaussagen, je ein eigenständiger Satz |
    | `explanation` | mindestens 2 Abschnitte `{heading, body}` (bei langen Kapiteln 3 bis 6). `body` (≥ 40 Zeichen) erklärt in eigenen Worten mit Praxisbeispiel |
-   | `visuals` | mindestens 1 (`mermaid` oder `table`). Das `i`-te Visual erscheint direkt unter `explanation[i]`, weitere danach — Reihenfolge gezielt auf die Erklärungsabschnitte abstimmen |
+   | `visuals` | mindestens 1 (`mermaid`, `table`, `sequence` oder `reveal`), davon mindestens 1 interaktives (`sequence` oder `reveal`, sonst Validator-Warnung und `--count-missing-interactive` > 0). Das `i`-te Visual erscheint direkt unter `explanation[i]`, weitere danach — Reihenfolge gezielt auf die Erklärungsabschnitte abstimmen |
    | `flashcards` | mindestens 5 `{front, back}` (Empfehlung: 6–10, bei Kernthema 10–14): ein Konzept/Begriff/Unterschied pro Karte, knappe 1–2-Satz-Antwort. Speisen die Leitner-Wiederholung (`BOX_INTERVALS = [1, 2, 4, 8, 16]` Tage, Index-Schlüssel `chapterId#i`) |
    | `quiz` | mindestens 8 Fragen (bei Kernthema mindestens 10), beide Typen (`mc` und `short`), eindeutige `id` je Kapitel (`q1`, `q2`, …). Speisen Kapitelquiz (bestanden ab 80 %), Fehlerkorb und Probeklausur |
    | `examTips` | konkrete Klausurfallen, Rechenwege, Abgrenzungen oder Hilfsmittel-Hinweise (keine allgemeinen Lerntipps) |
@@ -136,6 +136,20 @@ Für jedes Kapitel aus dem Manifest, in Heft- und Kapitelreihenfolge:
      Mermaid-Syntax — Rendering in Schritt 7 im Browser prüfen.
    - **Tabellen (`visuals` Typ `table`)**: Jede Zeile in `rows` muss exakt so viele Zellen haben wie `columns`;
      die erste Spalte rendert als Zeilenkopf (`<th scope="row">`).
+   - **Interaktive Visuals (`sequence`, `reveal`, siehe `src/app/components/SequenceVisual.tsx` und
+     `RevealVisual.tsx`)**: Jedes Kapitel bekommt mindestens eins, passend zum Stoff. Beide brauchen `sectionRef`
+     (Regeln wie bei Quizfragen; der Validator prüft ihn).
+     - `sequence` für **Abläufe** (Handshake, Paketweg durch eine Firewall, Angriff Schritt für Schritt,
+       Schlüsselaustausch): `actors` 2–5 kurze Namen (≤ 30 Zeichen, besser ≤ 12, sonst wird es bei 390 px eng),
+       `steps` 2–12 mit `from`/`to` als 0-basiertem Akteur-Index (`from === to` = Aktion am Ort, z. B. „prüft
+       Regel“), `label` ≤ 40 Zeichen (Empfehlung ≤ 24) als Pfeilbeschriftung, `detail` ein bis zwei Sätze, was in
+       diesem Schritt passiert und warum.
+     - `reveal` für **Aufbauten** (Schichtenmodell, Zonen einer DMZ, Rollen bei 802.1X, Bestandteile eines
+       Zertifikats): `layout` `stack` (übereinanderliegende Schichten, Reihenfolge von oben nach unten) oder `grid`
+       (gleichrangige Bereiche), optional `intro` (ein Satz), `parts` 2–8 mit `label` ≤ 40 Zeichen und `detail`
+       (ein bis zwei Sätze). Lernende raten erst und decken dann auf, also `label` ohne die Lösung formulieren.
+     - Beispiel für beide: `tests/fixtures/generated/DEMO01-K1.json`. Prüfen:
+       `npm run --silent validate -- --package <id> --count-missing-interactive` gibt `0` aus.
    - **MC-Fragen (`quiz` Typ `mc`)**: 3 bis 5 plausible `options` ähnlicher Länge/Spezifität, `correct` als
      0-basierte Indexliste. Bei mehreren richtigen Antworten zeigt die App automatisch Checkboxen und Hinweis.
    - **Kurzantworten (`quiz` Typ `short`, siehe `src/app/grading.ts`)**: Bewertung prüft Ganzwort-Teilstring

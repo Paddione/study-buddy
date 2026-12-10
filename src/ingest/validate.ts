@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Chapter, Exercise, Manifest } from '../schema/package.js';
-import { ChapterSchema, ExerciseSchema, GeneratedChapterSchema, ManifestSchema } from '../schema/package.js';
+import { ChapterSchema, ExerciseSchema, GeneratedChapterSchema, ManifestSchema, isInteractiveVisual } from '../schema/package.js';
 
 export interface ValidationResult {
   errors: string[];
@@ -11,6 +11,8 @@ export interface ValidationResult {
     chapters: number;
     exercises: number;
     generated: number;
+    /** Kapitel ohne interaktives Visual (sequence/reveal), fehlende generierte Inhalte eingeschlossen */
+    missingInteractive: number;
     coreTopics: string[];
     aids: string[];
   };
@@ -29,7 +31,7 @@ function zodMsg(e: { issues: { path: PropertyKey[]; message: string }[] }): stri
 export function validatePackage(dir: string, stage: Stage = 'full'): ValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
-  const result: ValidationResult = { errors, warnings, stats: { hefte: [], chapters: 0, exercises: 0, generated: 0, coreTopics: [], aids: [] } };
+  const result: ValidationResult = { errors, warnings, stats: { hefte: [], chapters: 0, exercises: 0, generated: 0, missingInteractive: 0, coreTopics: [], aids: [] } };
   const manifestPath = join(dir, 'manifest.json');
   if (!existsSync(manifestPath)) {
     errors.push(`manifest.json fehlt in ${dir}`);
@@ -102,6 +104,7 @@ export function validatePackage(dir: string, stage: Stage = 'full'): ValidationR
   const genFiles = existsSync(genDir) ? new Set(readdirSync(genDir)) : new Set<string>();
   for (const c of chapters) {
     const f = `${c.id}.json`;
+    result.stats.missingInteractive++;
     if (!genFiles.has(f)) {
       if (stage === 'full') errors.push(`${c.id}: generierte Inhalte fehlen (generated/${f})`);
       continue;
@@ -116,6 +119,12 @@ export function validatePackage(dir: string, stage: Stage = 'full'): ValidationR
     for (const q of g.data.quiz) {
       if (!numbers.has(q.sectionRef)) errors.push(`generated/${f}: Frage ${q.id} verweist auf unbekannten Abschnitt ${q.sectionRef}`);
     }
+    const interactive = g.data.visuals.filter(isInteractiveVisual);
+    for (const v of interactive) {
+      if (!numbers.has(v.sectionRef)) errors.push(`generated/${f}: Visual „${v.title}“ verweist auf unbekannten Abschnitt ${v.sectionRef}`);
+    }
+    if (interactive.length) result.stats.missingInteractive--;
+    else warnings.push(`${c.id}: kein interaktives Visual (sequence oder reveal)`);
     result.stats.generated++;
   }
   return result;
@@ -126,7 +135,7 @@ export function formatReport(r: ValidationResult): string {
   for (const h of r.stats.hefte) {
     lines.push(`${h.id.padEnd(8)}${h.format.padEnd(8)}${String(h.chapters).padStart(7)}${String(h.exercises).padStart(10)}${String(h.withSolution).padStart(12)}${String(h.sourceExerciseCount).padStart(8)}${String(h.images).padStart(8)}`);
   }
-  lines.push(`Kapitel gesamt: ${r.stats.chapters}, Aufgaben gesamt: ${r.stats.exercises}, generiert: ${r.stats.generated}/${r.stats.chapters}`);
+  lines.push(`Kapitel gesamt: ${r.stats.chapters}, Aufgaben gesamt: ${r.stats.exercises}, generiert: ${r.stats.generated}/${r.stats.chapters}, interaktiv: ${r.stats.chapters - r.stats.missingInteractive}/${r.stats.chapters}`);
   lines.push(`Kernthemen: ${r.stats.coreTopics.join(' | ') || '–'}`);
   lines.push(`Hilfsmittel: ${r.stats.aids.join(' | ') || '–'}`);
   for (const w of r.warnings) lines.push(`WARNUNG ${w}`);

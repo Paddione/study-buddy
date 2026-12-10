@@ -22,6 +22,10 @@ describe('buildPackage + validatePackage', () => {
     const ok = validatePackage(dir, 'full');
     expect(ok.errors).toEqual([]);
     expect(ok.stats.generated).toBe(2);
+    // DEMO01-K1 hat Ablauf und Aufbau, DEMO01-K2 nur statische Visuals
+    expect(ok.stats.missingInteractive).toBe(1);
+    expect(ok.warnings).toContain('DEMO01-K2: kein interaktives Visual (sequence oder reveal)');
+    expect(full.stats.missingInteractive).toBe(2);
     const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
     expect(manifest.exam.coreTopics).toHaveLength(3);
     expect(manifest.chapters[0].coreTopics).toEqual(['Router und Switches']);
@@ -36,9 +40,13 @@ describe('buildPackage + validatePackage', () => {
     gen.quiz[0].sectionRef = '9.9';
     gen.quiz[1] = { ...gen.quiz[0], id: 'q2', type: 'mc', correct: [7] };
     writeFileSync(join(dir, 'generated', 'DEMO01-K2.json'), JSON.stringify(gen));
+    const k1 = JSON.parse(readFileSync(join(dir, 'generated', 'DEMO01-K1.json'), 'utf8'));
+    k1.visuals.find((v: { type: string }) => v.type === 'reveal').sectionRef = '7.7';
+    writeFileSync(join(dir, 'generated', 'DEMO01-K1.json'), JSON.stringify(k1));
     const r = validatePackage(dir, 'full');
     expect(r.errors.some((e) => e.includes('Bilddatei img/'))).toBe(true);
     expect(r.errors.some((e) => e.includes('Index außerhalb der Optionen'))).toBe(true);
+    expect(r.errors).toContain('generated/DEMO01-K1.json: Visual „Wer liest welche Adresse?“ verweist auf unbekannten Abschnitt 7.7');
   });
 
   it('meldet Abweichungen zwischen Quell- und erfasster Aufgabenzahl', () => {
