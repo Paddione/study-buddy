@@ -21,7 +21,8 @@ cd study-buddy
   das Skript die Abhängigkeiten (einige Minuten), dann öffnet sich `http://localhost:5181/`. Das Fenster
   „study-buddy“ hält den Server; schließen beendet ihn. Ist Port 5181 belegt, vorher in der Eingabeaufforderung
   `set STUDY_BUDDY_PORT=5191` setzen und das Skript von dort starten.
-- **macOS, Linux, WSL:** `npm install`, dann `npm run dev` und `http://localhost:5181/` öffnen.
+- **macOS, Linux, WSL:** `npm ci`, dann `npm run dev` und `http://localhost:5181/` öffnen. `npm ci` installiert
+  exakt nach `package-lock.json` und verändert sie nicht, damit `git pull` später sauber durchläuft.
 
 Danach gibt es zwei Wege zu einem Lernpaket:
 

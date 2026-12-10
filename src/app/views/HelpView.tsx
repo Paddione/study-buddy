@@ -192,7 +192,7 @@ export function HelpView({ section }: { section: string | null }) {
             <strong>Windows mit WSL:</strong> <code>scripts\windows\study-buddy.cmd</code> startet den Server in WSL (Distribution und Pfade stehen oben im Skript).
           </li>
           <li>
-            <strong>macOS, Linux, WSL:</strong> im Repo-Ordner <code>npm install</code>, dann <code>npm run dev</code> und <code>http://localhost:5181/</code> öffnen.
+            <strong>macOS, Linux, WSL:</strong> im Repo-Ordner <code>npm ci</code>, dann <code>npm run dev</code> und <code>http://localhost:5181/</code> öffnen.
           </li>
         </ul>
         <h3>Eigene Hefte verarbeiten</h3>

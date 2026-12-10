@@ -1,6 +1,6 @@
 @echo off
 rem study-buddy unter Windows ohne WSL starten: Doppelklick im Repo-Ordner.
-rem Beim ersten Start werden die Abhaengigkeiten installiert (npm install, einige Minuten).
+rem Beim ersten Start werden die Abhaengigkeiten installiert (npm ci, einige Minuten).
 rem Lernpakete liegen danach in _built\ im Repo-Ordner. "start-windows.cmd --kein-browser" startet nur den Server.
 rem Anderer Port: vorher "set STUDY_BUDDY_PORT=5191" (Standard 5181).
 setlocal
@@ -22,9 +22,9 @@ curl.exe -s -f -o NUL --max-time 2 "%URL%" && goto open
 
 if not exist node_modules\vite (
   echo Erster Start: Abhaengigkeiten werden installiert ...
-  call npm install --no-audit --no-fund
+  call npm ci --no-audit --no-fund
   if errorlevel 1 (
-    echo npm install ist fehlgeschlagen. Ausgabe oben pruefen.
+    echo npm ci ist fehlgeschlagen. Ausgabe oben pruefen.
     pause
     exit /b 1
   )
