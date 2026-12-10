@@ -7,7 +7,9 @@ description: Verarbeitet ein neues Lernpaket (Studienhefte als HTML oder PDF plu
 
 Ein Lernpaket ist ein Ordner mit Studienheften eines Moduls und einer Vorgaben-Datei. Ergebnis ist ein
 gebautes Paket unter `$STUDY_BUDDY_DATA/<paket-id>/` (Standard `/mnt/f/study-buddy-content/_built`), das die
-App offline anzeigt. Alle Befehle laufen im Root eines study-buddy-Worktrees.
+App offline anzeigt. Alle Befehle laufen im Root des `study-buddy`-Repos; ein Worktree
+(`python3 ~/scripts/agent-workspace.py create --repo study-buddy <branch>`) ist nur nötig, wenn Parser-,
+Schema- oder App-Code geändert wird.
 
 ## Harte Regeln
 
@@ -27,10 +29,22 @@ App offline anzeigt. Alle Befehle laufen im Root eines study-buddy-Worktrees.
 ls -la <quelle>
 ```
 
-Erwartet: je Heft eine Datei `<HEFT>_<Version>.html` und/oder `.pdf` sowie `Vorgaben.txt`
-(alternativ `Klausurvorgaben.txt` oder `Pruefungsvorgaben.txt`). Liegen beide Formate vor, nimmt der Import
-HTML. Fehlt die Vorgaben-Datei, den Eigner nach Kernthemen und Hilfsmitteln fragen und sie als
-`Vorgaben.txt` in dieser Form anlegen:
+Erwartet: je Heft eine Datei `<HEFT>_<Version>.html` und/oder `.pdf` direkt auf oberster Ebene von `<quelle>`
+(Unterordner werden nicht durchsucht) sowie `Vorgaben.txt` (alternativ `Klausurvorgaben.txt` oder
+`Pruefungsvorgaben.txt`). Liegen HTML und PDF mit gleichem Basisnamen vor, nimmt der Import HTML; bei
+abweichenden Basisnamen für dasselbe Heft `--format html` oder `--only` nutzen, sonst wird das Heft doppelt
+importiert.
+
+Formatunterschiede:
+- **HTML** (bevorzugt): Erwartet WBH-/SEUME-Klassen (`h1.h1`, `div.lsg[id]`, `p.verweis-aufg-lsg`,
+  `div.aufgabeha`) und eingebettete `data:image/...;base64`-Bilder (externe Bild-Links werden mit Warnung
+  übersprungen).
+- **PDF** (Rückfall): Text-only (`imageCount: 0`, `Abb.`/`Tab.`-Unterschriften bleiben als Text erhalten).
+  Struktur kommt aus `Inhaltsverzeichnis` mit Punktlinien (`1 Titel ... 5`) und den Anhängen
+  `A. Lösungen der Übungen` / `B. Lösungen der Aufgaben`.
+
+Fehlt die Vorgaben-Datei, den Eigner nach Kernthemen und Hilfsmitteln fragen und sie als `Vorgaben.txt` in
+dieser Form anlegen:
 
 ```text
 <MODUL> - <Modultitel>
@@ -74,7 +88,7 @@ Nach jeder Parser-Änderung: `npm test` grün, Import wiederholen.
 ## Schritt 4: Kernthemen-Zuordnung prüfen
 
 ```bash
-node -e 'const m=require(process.argv[1]); for (const c of m.chapters) console.log(c.id, c.title, JSON.stringify(c.coreTopics))' "$STUDY_BUDDY_DATA/<paket-id>/manifest.json"
+node -e 'const m=require(process.argv[1]); for (const c of m.chapters) console.log(c.id, c.title, JSON.stringify(c.coreTopics))' "${STUDY_BUDDY_DATA:-/mnt/f/study-buddy-content/_built}/<paket-id>/manifest.json"
 ```
 
 Die Zuordnung kommt aus Wortstämmen der Kernthemen in Kapitel- und Abschnittsüberschriften. Fehlt ein
@@ -94,23 +108,47 @@ Für jedes Kapitel aus dem Manifest, in Heft- und Kapitelreihenfolge:
    Bei sehr langen Kapiteln zuerst mit `--max-words 25` einen Überblick holen und einzelne Abschnitte
    vollständig nachlesen, wenn eine Frage Details braucht.
 
-2. Datei `$STUDY_BUDDY_DATA/<paket-id>/generated/<kapitel-id>.json` schreiben (Schema
-   `GeneratedChapterSchema` in `src/schema/package.ts`):
+2. Datei `${STUDY_BUDDY_DATA:-/mnt/f/study-buddy-content/_built}/<paket-id>/generated/<kapitel-id>.json` schreiben
+   (Schema `GeneratedChapterSchema` in `src/schema/package.ts`, vollständiges Beispiel in
+   `tests/fixtures/generated/DEMO01-K1.json`):
 
    | Feld | Inhalt |
    |---|---|
    | `chapterId` | exakt die Kapitel-ID |
-   | `summary` | 2 bis 4 Sätze: worum es geht und warum es für die Klausur zählt |
-   | `keyPoints` | 3 bis 8 Kernaussagen, je ein Satz |
-   | `explanation` | mindestens 2 Abschnitte `{heading, body}`. `body` erklärt in eigenen Worten, mit Beispiel aus der Praxis. Erlaubt: Absätze (Leerzeile), `- ` Listen, `1. ` Listen, `**fett**`, `` `code` `` |
-   | `visuals` | mindestens 1. `mermaid` für Abläufe, Architekturen, Schichten (gültige Mermaid-Syntax, `flowchart`, `sequenceDiagram`); `table` für Vergleiche (`columns`, `rows`, erste Spalte = Zeilenkopf). Das n-te Visual erscheint unter dem n-ten Erklärungsabschnitt |
-   | `flashcards` | mindestens 5 `{front, back}`: Begriff oder Frage vorne, knappe Antwort hinten |
-   | `quiz` | mindestens 8 Fragen, beide Typen. `mc`: 3 bis 5 `options`, `correct` als Indexliste (mehrere erlaubt). `short`: `accepted` mit Schlüsselbegriffen und Schreibvarianten (die Antwort zählt als richtig, wenn sie einen davon als ganzes Wort enthält). Jede Frage mit `explanation` und `sectionRef` (Abschnittsnummer wie `3.2.1` oder die Kapitelnummer) |
-   | `examTips` | optional: typische Klausurfallen, Rechenwege, Abgrenzungen |
+   | `summary` | 2 bis 4 Sätze (≥ 40 Zeichen): worum es geht und warum es für die Klausur zählt |
+   | `keyPoints` | 3 bis 8 Kernaussagen, je ein eigenständiger Satz |
+   | `explanation` | mindestens 2 Abschnitte `{heading, body}` (bei langen Kapiteln 3 bis 6). `body` (≥ 40 Zeichen) erklärt in eigenen Worten mit Praxisbeispiel |
+   | `visuals` | mindestens 1 (`mermaid` oder `table`). Das `i`-te Visual erscheint direkt unter `explanation[i]`, weitere danach — Reihenfolge gezielt auf die Erklärungsabschnitte abstimmen |
+   | `flashcards` | mindestens 5 `{front, back}` (Empfehlung: 6–10, bei Kernthema 10–14): ein Konzept/Begriff/Unterschied pro Karte, knappe 1–2-Satz-Antwort. Speisen die Leitner-Wiederholung (`BOX_INTERVALS = [1, 2, 4, 8, 16]` Tage, Index-Schlüssel `chapterId#i`) |
+   | `quiz` | mindestens 8 Fragen (bei Kernthema mindestens 10), beide Typen (`mc` und `short`), eindeutige `id` je Kapitel (`q1`, `q2`, …). Speisen Kapitelquiz (bestanden ab 80 %), Fehlerkorb und Probeklausur |
+   | `examTips` | konkrete Klausurfallen, Rechenwege, Abgrenzungen oder Hilfsmittel-Hinweise (keine allgemeinen Lerntipps) |
 
-   Quizregeln: Fragen decken alle Hauptabschnitte ab, mindestens ein Drittel prüft Verständnis statt
-   Wortwissen (Abgrenzung, Anwendung auf ein Szenario). Distraktoren sind plausibel. Kurzantworten nur dort,
-   wo ein eindeutiger Begriff erwartet wird. Kapitel mit Kernthema bekommen mindestens 10 Fragen.
+   **Format- und Bewertungsregeln der App (zwingend beachten):**
+   - **RichText (`explanation[].body`, siehe `src/app/components/RichText.tsx`)**: Nur Absätze (durch Leerzeile
+     `\n\n` getrennt), `- `-Listen, `1. `-Listen, `**fett**` und `` `code` `` werden gerendert. Listen müssen in
+     einem eigenen, durch Leerzeilen getrennten Block stehen (jede Zeile des Blocks muss mit `- ` bzw. `1. `
+     beginnen, sonst wird der Block als einzelner Absatz mit rohen Bindestrichen gerendert). Kein `*kursiv*`,
+     keine `# Überschriften`, keine `[Links](url)`, keine Markdown-Tabellen und keine ` ``` `-Codeblöcke.
+   - **Mermaid (`visuals`, siehe `src/app/components/Mermaid.tsx`)**: Mermaid v12 mit `securityLevel: 'strict'`.
+     Verlässliche Typen: `flowchart TD`/`LR`, `sequenceDiagram`, `stateDiagram-v2`. Knoten-Labels mit Klammern,
+     Doppelpunkten, Schrägstrichen oder Sonderzeichen immer in Anführungszeichen setzen (`A["HTTP (Port 80)"]`).
+     Keine HTML-Tags (`<br>`, `<b>`). Kompakt halten (5–10 Knoten). Achtung: `npm run validate` prüft keine
+     Mermaid-Syntax — Rendering in Schritt 7 im Browser prüfen.
+   - **Tabellen (`visuals` Typ `table`)**: Jede Zeile in `rows` muss exakt so viele Zellen haben wie `columns`;
+     die erste Spalte rendert als Zeilenkopf (`<th scope="row">`).
+   - **MC-Fragen (`quiz` Typ `mc`)**: 3 bis 5 plausible `options` ähnlicher Länge/Spezifität, `correct` als
+     0-basierte Indexliste. Bei mehreren richtigen Antworten zeigt die App automatisch Checkboxen und Hinweis.
+   - **Kurzantworten (`quiz` Typ `short`, siehe `src/app/grading.ts`)**: Bewertung prüft Ganzwort-Teilstring
+     nach Normalisierung (`ä→ae`, `ö→oe`, `ü→ue`, `ß→ss`, Sonderzeichen → Leerzeichen). Nur einsetzen, wo ein
+     eindeutiger Begriff/Wert erwartet wird. Alle gängigen Schreibvarianten in `accepted` aufnehmen:
+     Zusammenschreibung vs. Bindestrich (z. B. `["Routingtabelle", "Routing-Tabelle"]`), Abkürzung und
+     Langform (`["TLS", "Transport Layer Security"]`), ggf. Singular/Plural.
+   - **`sectionRef` und `explanation` (`quiz`)**: `sectionRef` muss exakt `String(chapter.number)` oder einer
+     Abschnittsnummer aus `chapter.sections[].number` entsprechen (unnummerierte Abschnitte wie
+     `Zusammenfassung` haben keine Nummer — dort die Kapitelnummer verwenden). `explanation` begründet, warum
+     die Lösung stimmt (und ggf. warum typische Fehlannahmen nicht gelten).
+   - **Qualität & Abdeckung (`quiz`)**: Alle Hauptabschnitte abdecken; mindestens ein Drittel prüft Verständnis,
+     Abgrenzung oder Anwendung auf ein Szenario statt reinem Wortwissen.
 
 3. Sofort prüfen:
 
