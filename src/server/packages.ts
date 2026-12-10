@@ -9,12 +9,13 @@
  * - `POST /api/packages/import[?replace=1]` ZIP als Request-Body; 409, wenn das Paket schon existiert
  */
 import { randomBytes } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { listPackages, updateIndex, type PackageIndexEntry } from '../ingest/package-index.js';
 import { validatePackage } from '../ingest/validate.js';
 import { ManifestSchema } from '../schema/package.js';
+import { moveDir, REMOVE_OPTS } from './fs-retry.js';
 import { readZip, writeZip, ZipError, type ZipEntry } from './zip.js';
 
 export const PACKAGE_FORMAT = 'study-buddy-package';
@@ -146,16 +147,16 @@ export function importPackage(root: string, archive: Buffer, opts: { replace?: b
     if (exists) {
       for (const f of readdirSync(target)) if (PERSONAL.test(f)) copyFileSync(join(target, f), join(tmp, f));
       const old = `${tmp}-alt`;
-      renameSync(target, old);
-      renameSync(tmp, target);
-      rmSync(old, { recursive: true, force: true });
+      moveDir(target, old);
+      moveDir(tmp, target);
+      rmSync(old, REMOVE_OPTS);
     } else {
-      renameSync(tmp, target);
+      moveDir(tmp, target);
     }
     const pkg = updateIndex(root).find((p) => p.id === id)!;
     return { package: pkg, replaced: exists, files: files.length, warnings: v.warnings.length };
   } finally {
-    rmSync(tmp, { recursive: true, force: true });
+    rmSync(tmp, REMOVE_OPTS);
   }
 }
 
