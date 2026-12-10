@@ -5,6 +5,7 @@ import { ChapterView } from './views/ChapterView';
 import { Dashboard } from './views/Dashboard';
 import { ExamView } from './views/ExamView';
 import { ExerciseDetail, ExercisesView } from './views/ExercisesView';
+import { HelpView } from './views/HelpView';
 import { PlanView } from './views/PlanView';
 import { QuizView } from './views/QuizView';
 import { ReviewView } from './views/ReviewView';
@@ -17,6 +18,7 @@ const NAV: [string, string, string][] = [
   ['probeklausur', 'Probeklausur', href('probeklausur')],
   ['uebungen', 'Übungen', href('uebungen')],
   ['einstellungen', 'Einstellungen', href('einstellungen')],
+  ['hilfe', 'Hilfe', href('hilfe')],
 ];
 
 function Shell() {
@@ -29,6 +31,7 @@ function Shell() {
   else if (section === 'probeklausur') view = <ExamView key={a ?? ''} id={a} />;
   else if (section === 'uebungen') view = a ? <ExerciseDetail id={a} /> : <ExercisesView query={query} />;
   else if (section === 'einstellungen') view = <SettingsView />;
+  else if (section === 'hilfe') view = <HelpView section={query.get('abschnitt')} />;
   else if (section === 'kapitel' && a && b === 'quiz') view = <QuizView chapterId={a} />;
   else if (section === 'kapitel' && a) {
     const t = query.get('ansicht');

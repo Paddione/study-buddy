@@ -31,7 +31,8 @@ export function Dashboard() {
             </>
           ) : (
             <>
-              <a href={href('plan')}>Klausurdatum eintragen</a>, dann verteilt study-buddy die Kapitel auf deine Lerntage.
+              <a href={href('plan')}>Klausurdatum eintragen</a>, dann verteilt study-buddy die Kapitel auf deine Lerntage. Neu hier? Die{' '}
+              <a href={`${href('hilfe')}?abschnitt=start`}>Hilfe</a> erklärt den Einstieg in fünf Schritten.
             </>
           )}
         </p>
