@@ -23,7 +23,7 @@ async function driveVisuals(page: Page, check: (what: string) => Promise<void>) 
   await check('sequence');
   await seq.getByRole('button', { name: 'Weiter' }).press('ArrowRight');
   await expect(detail).toContainText('Schritt 3 von 5: Router, Routingtabelle prüfen');
-  await expect(seq.locator('.seq-arrow.is-self')).toHaveCount(1);
+  await expect(seq.locator('.seq-self')).toHaveCount(1);
   await seq.getByRole('button', { name: 'Weiter' }).press('ArrowLeft');
   await expect(detail).toContainText('Schritt 2 von 5');
   await seq.getByRole('button', { name: 'Weiter' }).press('End');

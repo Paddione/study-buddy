@@ -2189,6 +2189,24 @@ textarea:focus-visible {
 
 /* ---------- Interaktive Visuals: Ablauf (sequence) und Aufbau (reveal) ---------- */
 
+.explain-section .seq :is(p, li),
+.explain-section .reveal :is(p, li) {
+  font-family: var(--ui);
+  font-size: inherit;
+  line-height: inherit;
+}
+
+@media (max-width: 30rem) {
+  .seq-stage {
+    padding-inline: 0.25rem;
+  }
+
+  .seq-actor {
+    padding-inline: 0.3rem;
+    font-size: 0.75rem;
+  }
+}
+
 .visual-hint {
   display: block;
   font-size: var(--step--1);
@@ -2216,7 +2234,7 @@ textarea:focus-visible {
   font-size: var(--step--1);
   font-weight: 700;
   text-align: center;
-  overflow-wrap: anywhere;
+  hyphens: auto;
   border: 2px solid var(--ink);
   border-radius: var(--radius-s);
   background: var(--surface);
@@ -2235,17 +2253,41 @@ textarea:focus-visible {
 
 .seq-row {
   position: relative;
-  min-height: 3.6rem;
+  padding: 0.6rem 0 1.5rem;
+  /* Lebenslinien: eine senkrechte Linie in der Mitte jeder Akteursspalte */
+  background: linear-gradient(to right, transparent calc(50% - 1px), var(--line) calc(50% - 1px), var(--line) calc(50% + 1px), transparent calc(50% + 1px)) 0 0 / calc(100% / var(--n)) 100% repeat-x;
   animation: fade-rise var(--motion-base) var(--ease-out);
 }
 
-.seq-life {
-  background: linear-gradient(var(--line), var(--line)) center / 2px 100% no-repeat;
+.seq-row.is-self {
+  padding-bottom: 0.6rem;
+}
+
+.seq-label {
+  justify-self: center;
+  align-self: end;
+  max-width: 100%;
+  padding: 0 0.3rem;
+  font-size: var(--step--1);
+  line-height: 1.25;
+  text-align: center;
+  color: var(--ink-soft);
+  background: #fff;
+  hyphens: auto;
+}
+
+.seq-self {
+  position: relative;
+  padding: 0.2rem 0.55rem;
+  border: 2px dashed var(--ink-soft);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  animation: pop var(--motion-base) var(--ease-spring);
 }
 
 .seq-arrow {
   position: absolute;
-  bottom: 0.7rem;
+  bottom: 0.6rem;
   left: calc((var(--lo) + 0.5) / var(--n) * 100%);
   width: calc(var(--span) / var(--n) * 100%);
   height: 2px;
@@ -2277,39 +2319,6 @@ textarea:focus-visible {
   border-left: 0;
 }
 
-.seq-arrow.is-self {
-  width: auto;
-  height: auto;
-  bottom: 0.45rem;
-  max-width: calc(100% / var(--n) * 1.6);
-  padding: 0.15rem 0.5rem;
-  translate: -50% 0;
-  background: var(--surface);
-  border: 2px dashed var(--ink-soft);
-  border-radius: var(--radius-s);
-  animation: pop var(--motion-base) var(--ease-spring);
-}
-
-.seq-arrow.is-self::after {
-  content: none;
-}
-
-.seq-label {
-  position: absolute;
-  bottom: 6px;
-  left: -0.75rem;
-  right: -0.75rem;
-  font-size: var(--step--1);
-  line-height: 1.2;
-  text-align: center;
-  color: var(--ink-soft);
-}
-
-.seq-arrow.is-self .seq-label {
-  position: static;
-  display: block;
-}
-
 .seq-num {
   position: absolute;
   top: -0.6rem;
@@ -2321,6 +2330,7 @@ textarea:focus-visible {
   border-radius: 50%;
   font-size: 0.7rem;
   font-weight: 700;
+  line-height: 1;
   color: #fff;
   background: var(--ink-soft);
 }
@@ -2330,12 +2340,12 @@ textarea:focus-visible {
   right: -0.6rem;
 }
 
-.seq-row.is-current .seq-arrow:not(.is-self),
+.seq-row.is-current .seq-arrow,
 .seq-row.is-current .seq-num {
   background: var(--signal);
 }
 
-.seq-row.is-current .seq-arrow.is-self {
+.seq-row.is-current .seq-self {
   border-color: var(--signal);
   background: var(--signal-soft);
 }

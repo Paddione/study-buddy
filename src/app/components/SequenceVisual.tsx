@@ -53,16 +53,17 @@ export function SequenceVisual({ v }: { v: Sequence }) {
             const lo = Math.min(s.from, s.to);
             const hi = Math.max(s.from, s.to);
             const self = s.from === s.to;
-            const style = { '--lo': lo, '--span': hi - lo } as CSSProperties;
             return (
-              <li key={i} className={`seq-row${i === step ? ' is-current' : ''}`}>
-                {v.actors.map((_, k) => (
-                  <span key={k} className="seq-life" />
-                ))}
-                <span className={`seq-arrow ${self ? 'is-self' : s.to > s.from ? 'to-right' : 'to-left'}`} style={style}>
-                  <span className="seq-num">{i + 1}</span>
-                  <span className="seq-label">{s.label}</span>
+              <li key={i} className={`seq-row${self ? ' is-self' : ''}${i === step ? ' is-current' : ''}`}>
+                <span className={`seq-label${self ? ' seq-self' : ''}`} style={{ gridColumn: `${lo + 1} / ${hi + 2}` }}>
+                  {self && <span className="seq-num">{i + 1}</span>}
+                  {s.label}
                 </span>
+                {!self && (
+                  <span className={`seq-arrow ${s.to > s.from ? 'to-right' : 'to-left'}`} style={{ '--lo': lo, '--span': hi - lo } as CSSProperties}>
+                    <span className="seq-num">{i + 1}</span>
+                  </span>
+                )}
               </li>
             );
           })}
