@@ -3,7 +3,7 @@ import { extname, resolve, sep } from 'node:path';
 import type { Connect, Plugin } from 'vite';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { isInsideDataRoot, resolveDataRoot } from './src/server/data-root';
+import { isInsideDataRoot, nativeProjectRoot, resolveDataRoot } from './src/server/data-root';
 import { ensureDataRoot, packagesMiddleware } from './src/server/packages';
 import { progressMiddleware } from './src/server/progress';
 
@@ -46,6 +46,8 @@ function studyData(): Plugin {
 }
 
 export default defineConfig({
+  // Langpfad statt Windows-Kurzpfad, sonst findet Vite seinen Client nicht (404 auf /@vite/client)
+  root: nativeProjectRoot(process.cwd()),
   plugins: [react(), studyData()],
   // Datenwurzel nicht beobachten: liegt sie im Repo (_built/), sperrt der Watcher unter Windows den Paketimport
   server: { port: 5181, watch: { ignored: [isInsideDataRoot(DATA_ROOT)] } },

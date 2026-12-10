@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 
 /** Paketordner der Entwicklungsumgebung des Repo-Eigners (Laufwerk F: unter WSL). */
@@ -26,4 +26,17 @@ export function isInsideDataRoot(dataRoot: string): (path: string) => boolean {
     const p = resolve(path);
     return p === root || p.startsWith(root + sep);
   };
+}
+
+/**
+ * Projektverzeichnis als echter Pfad. Unter Windows kann das Arbeitsverzeichnis ein 8.3-Kurzpfad sein
+ * (`C:\Users\PATRIC~1\…`); Vite löst `node_modules` dann über den Langpfad auf und liefert
+ * `/@vite/client` mit 404 aus. `realpath.native` macht daraus den Langpfad.
+ */
+export function nativeProjectRoot(dir: string, realpath: (p: string) => string = realpathSync.native): string {
+  try {
+    return realpath(dir);
+  } catch {
+    return dir;
+  }
 }
