@@ -2,9 +2,10 @@
 rem study-buddy unter Windows ohne WSL starten: Doppelklick im Repo-Ordner.
 rem Beim ersten Start werden die Abhaengigkeiten installiert (npm install, einige Minuten).
 rem Lernpakete liegen danach in _built\ im Repo-Ordner. "start-windows.cmd --kein-browser" startet nur den Server.
+rem Anderer Port: vorher "set STUDY_BUDDY_PORT=5191" (Standard 5181).
 setlocal
 cd /d "%~dp0"
-set "PORT=5181"
+if defined STUDY_BUDDY_PORT (set "PORT=%STUDY_BUDDY_PORT%") else (set "PORT=5181")
 set "URL=http://localhost:%PORT%/"
 
 where node >NUL 2>NUL
