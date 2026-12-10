@@ -1,6 +1,7 @@
 # Goal: study-buddy-interaktive-visuals
 
 health_probe: {"id":"G-STUDY02","title":"SRN2PS-Kapitel ohne interaktives Visual","cmd":"cd ~/study-buddy && npm run --silent validate -- --package srn2ps --count-missing-interactive","target":0}
+plan_refs: [.agents/plans/study-buddy-interaktive-visuals/tasks.md]
 
 ## Objective
 Der Stoff selbst wird lebendig: Jedes der 18 SRN2PS-Kapitel bekommt mindestens eine interaktive Grafik, die die lernende Person selbst bedient. Abläufe (z. B. ein Paket durch eine Firewall, der TLS-Handshake, IKEv2) laufen Schritt für Schritt mit Vor, Zurück und Abspielen; Aufbauten (z. B. Schichten, DMZ-Zonen, 802.1X-Rollen) lassen sich per Klick aufdecken. Künftige Pakete können dieselben Typen nutzen, und der Skill beschreibt, wie der Agent sie erzeugt.
