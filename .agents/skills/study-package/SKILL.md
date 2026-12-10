@@ -188,12 +188,16 @@ npm run validate -- --package <paket-id>
 Erwartet: `generiert: N/N` und `GÜLTIG`. Das Stadium `full` (Standard) verlangt für jedes Kapitel eine
 gültige generierte Datei und prüft jeden `sectionRef` gegen die Abschnitte des Kapitels.
 
-Sollen Abschnitte zusätzlich mit lokaler Qwen3-TTS-Stimme (Standard: `mann-ruhig` auf `cuda:0`) vertont
-werden, erzeugt der GPU-Render-Befehl komprimierte OGG/Opus-Dateien unter `audio/` und trägt sie ins
-Manifest ein (für alle anderen Abschnitte nutzt die App automatisch die Browser-Sprachausgabe):
+Sollen Abschnitte zusätzlich mit lokaler Qwen3-TTS-Stimme (Standard: `mann-ruhig`) vertont werden,
+erzeugt der Render-Befehl komprimierte OGG/Opus-Dateien unter `audio/` und trägt sie ins Manifest ein
+(für alle anderen Abschnitte nutzt die App automatisch die Browser-Sprachausgabe). Standardmäßig wählt
+das Skript automatisch das schnellste verfügbare Backend: natives C++ `audio.cpp` (CUDA, Vulkan für
+Intel-iGPU/Arc, Metal, HIP oder Multi-Thread-CPU) mit GGUF, sonst PyTorch `qwen_tts` mit Batching
+(`cuda`/`xpu`/`mps`/`cpu`). Für Intel-iGPU-Laptops empfiehlt sich `--device igpu --model 0.6b` mit der
+Vulkan-Version von `audio.cpp`:
 
 ```bash
-npm run tts -- --package <paket-id> [--scope explanation,studytext,exercises|both|all] [--chapter <ID>] [--section <Nr>] [--voice mann-ruhig] [--dry-run]
+npm run tts -- --package <paket-id> [--scope explanation,studytext,exercises|both|all] [--chapter <ID>] [--section <Nr>] [--voice mann-ruhig] [--backend auto|audiocpp|pytorch] [--device auto|cuda:0|vulkan:0|igpu|cpu] [--model 1.7b|0.6b] [--dry-run]
 ```
 
 ## Schritt 7: App starten und Stichprobe ansehen

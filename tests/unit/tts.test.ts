@@ -119,4 +119,37 @@ describe('Ingest, Validierung, ZIP-Austausch und Content-Check für Audio', () =
     const clean = execFileSync(process.execPath, [join(ROOT, 'scripts/check-no-content.mjs'), '--count'], { cwd: ROOT, encoding: 'utf8' }).trim();
     expect(clean).toBe('0');
   });
+
+  it('render-tts.py wählt Geräte priorisiert inkl. Intel-iGPU über Vulkan', () => {
+    const script = join(ROOT, 'scripts/render-tts.py');
+    const out = execFileSync(
+      'python3',
+      [
+        '-B',
+        '-c',
+        `import importlib.util, json
+spec = importlib.util.spec_from_file_location('render_tts', ${JSON.stringify(script)})
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+sample = '''
+VULKAN:0 "llvmpipe" [CPU]
+VULKAN:1 "Intel(R) Iris(R) Xe Graphics" [GPU]
+CPU:0 "Intel Core i7" [CPU]
+'''
+devs = m.parse_audiocpp_devices(sample)
+print(json.dumps({
+  'igpu': m.select_audiocpp_device(devs, 'igpu'),
+  'auto_vulkan_only': m.select_audiocpp_device(devs, 'auto'),
+  'auto_with_cuda': m.select_audiocpp_device([{'backend':'cuda','index':0,'name':'RTX 3060 Ti','kind':'GPU'}, *devs], 'auto'),
+  'cpu': m.select_audiocpp_device(devs, 'cpu'),
+}))`,
+      ],
+      { encoding: 'utf8' },
+    );
+    const parsed = JSON.parse(out.trim());
+    expect(parsed.igpu).toEqual(['vulkan', 1, 'Intel(R) Iris(R) Xe Graphics']);
+    expect(parsed.auto_vulkan_only[0]).toBe('vulkan');
+    expect(parsed.auto_with_cuda).toEqual(['cuda', 0, 'RTX 3060 Ti']);
+    expect(parsed.cpu).toEqual(['cpu', 0, 'Intel Core i7']);
+  });
 });

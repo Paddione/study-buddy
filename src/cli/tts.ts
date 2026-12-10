@@ -12,7 +12,7 @@ import { parseArgs } from './args.js';
 const args = parseArgs(process.argv.slice(2));
 if (typeof args.package !== 'string') {
   console.error(
-    'Aufruf: npm run tts -- --package <paket-id> [--scope explanation,studytext,exercises|both|all] [--chapter ID1,ID2] [--section 2.1] [--voice mann-ruhig] [--device cuda:0] [--model 1.7b|0.6b] [--force] [--dry-run] [--out <datenwurzel>]',
+    'Aufruf: npm run tts -- --package <paket-id> [--scope explanation,studytext,exercises|both|all] [--chapter ID1,ID2] [--section 2.1] [--voice mann-ruhig] [--backend auto|audiocpp|pytorch] [--device auto|cuda:0|vulkan:0|igpu|cpu] [--model 1.7b|0.6b] [--batch-size 4] [--force] [--dry-run] [--out <datenwurzel>]',
   );
   process.exit(2);
 }
@@ -55,8 +55,10 @@ if (typeof args.scope === 'string') {
 }
 
 const voice = typeof args.voice === 'string' && args.voice.trim() ? args.voice.trim() : (manifest.tts?.voice ?? 'mann-ruhig');
-const device = typeof args.device === 'string' ? args.device : 'cuda:0';
+const backend = typeof args.backend === 'string' ? args.backend : 'auto';
+const device = typeof args.device === 'string' ? args.device : 'auto';
 const model = typeof args.model === 'string' ? args.model : '1.7b';
+const batchSize = typeof args['batch-size'] === 'string' ? Math.max(1, Number(args['batch-size']) || 4) : 4;
 const force = args.force === true;
 const dryRun = args['dry-run'] === true;
 
@@ -104,8 +106,10 @@ writeFileSync(
     {
       voice,
       voicesDir,
+      backend,
       device,
       model,
+      batchSize,
       language: 'German',
       items: todo.map((s) => ({ key: s.key, outPath: join(dir, s.file), text: s.text })),
     },

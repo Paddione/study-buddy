@@ -15,3 +15,4 @@ tests/.tmp/
 progress*.json
 *.studybuddy.zip
 .progress*.tmp
+__pycache__/
