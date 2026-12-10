@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { href } from '../router';
 import { useApp } from '../state';
 import { fmtDate } from '../format';
@@ -20,11 +21,11 @@ export function RouteTrace({ currentChapterId }: { currentChapterId: string | nu
             <ol className="route-hops">
               {manifest.chapters
                 .filter((c) => c.heftId === heft.id)
-                .map((c) => {
+                .map((c, i) => {
                   const status = chapterStatus(c.id);
                   const current = c.id === currentChapterId;
                   return (
-                    <li key={c.id} className={`hop hop-${status}${current ? ' hop-current' : ''}`}>
+                    <li key={c.id} className={`hop hop-${status}${current ? ' hop-current' : ''}`} style={{ '--i': i } as CSSProperties}>
                       <a href={href('kapitel', c.id)}>
                         <span className="sr-only">{heft.id} Kapitel {c.number}: </span>
                         <span className="hop-dot" aria-hidden="true">

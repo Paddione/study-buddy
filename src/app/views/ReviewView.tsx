@@ -7,6 +7,7 @@ import { useReview, type ReviewData } from '../review-data';
 import { href } from '../router';
 import { todayIso, useApp } from '../state';
 import { store } from '../store';
+import { Flashcard } from '../components/Flashcard';
 
 type Item =
   | { kind: 'card'; key: string; chapterId: string; chapterTitle: string; front: string; back: string; box: number }
@@ -51,15 +52,24 @@ function CardStep({ item, onDone }: { item: Extract<Item, { kind: 'card' }>; onD
   const [shown, setShown] = useState(false);
   return (
     <div className="review-card">
-      <div className={`flashcard review-flash${shown ? ' flipped' : ''}`}>
-        <span className="flash-side">Merkkarte, Fach {item.box}</span>
-        <p className="flash-text">{item.front}</p>
-        {shown && (
-          <p className="flash-text review-back" role="status">
-            {item.back}
-          </p>
-        )}
-      </div>
+      <Flashcard
+        flipped={shown}
+        className="review-flash"
+        front={
+          <>
+            <span className="flash-side">Merkkarte, Fach {item.box}</span>
+            <span className="flash-text">{item.front}</span>
+          </>
+        }
+        back={
+          <>
+            <span className="flash-side">Antwort</span>
+            <span className="flash-text review-back" role="status">
+              {item.back}
+            </span>
+          </>
+        }
+      />
       <div className="form-actions">
         {!shown ? (
           <button type="button" className="btn btn-primary" onClick={() => setShown(true)}>

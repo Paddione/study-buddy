@@ -9,6 +9,7 @@ import { useGeneratedFor } from '../review-data';
 import { href, navigate } from '../router';
 import { todayIso, useApp } from '../state';
 import { store, type ExamAttempt } from '../store';
+import { Celebrate } from '../components/Celebrate';
 
 const LENGTH_LABEL: Record<ExamLength, string> = { kurz: 'Kurz', normal: 'Normal', lang: 'Lang' };
 const GRADE_LABEL: Record<SelfGrade, string> = { voll: 'Voll gelöst', teilweise: 'Teilweise gelöst', nicht: 'Nicht gelöst' };
@@ -411,7 +412,10 @@ function ExamResultView({ attempt, content }: { attempt: ExamAttempt; content: C
         <p className="crumb">
           Probeklausur, {DATE_TIME.format(new Date(attempt.startedAt))}, {LENGTH_LABEL[attempt.length]} ({attempt.minutes} min)
         </p>
-        <h1>Auswertung</h1>
+        <h1>
+          Auswertung
+          {v.cls === 'ok' && <Celebrate />}
+        </h1>
         <p className="lede">
           {String(result.points).replace('.', ',')} von {result.max} Punkten ({pct(result.ratio)}). Fragen: {result.questions.correct} von {result.questions.total} richtig. Übungen: {String(result.exercises.points).replace('.', ',')} von {result.exercises.max} Punkten.
           {attempt.timedOut ? ' Abgabe bei Zeitablauf.' : ''}

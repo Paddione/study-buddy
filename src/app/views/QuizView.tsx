@@ -9,6 +9,7 @@ import { href } from '../router';
 import { useActiveTime } from '../activity';
 import { todayIso, useApp } from '../state';
 import { store } from '../store';
+import { Celebrate } from '../components/Celebrate';
 
 export function QuizView({ chapterId }: { chapterId: string }) {
   const { pkg, manifest, quizzes } = useApp();
@@ -54,10 +55,13 @@ export function QuizView({ chapterId }: { chapterId: string }) {
     const idx = manifest.chapters.indexOf(ref);
     const next = manifest.chapters[idx + 1];
     return (
-      <div className="page quiz-result">
+      <div className={`page quiz-result${passed ? ' is-passed' : ''}`}>
         <header className="page-head">
           <p className="crumb">Wissensabfrage: {ref.title}</p>
-          <h1>{passed ? 'Kapitel bestanden' : 'Noch nicht bestanden'}</h1>
+          <h1>
+            {passed ? 'Kapitel bestanden' : 'Noch nicht bestanden'}
+            {passed && <Celebrate />}
+          </h1>
           <p className="lede" role="status">
             {finished.correct} von {finished.total} richtig ({pct(finished.score)}). Zum Bestehen brauchst du {pct(PASS_THRESHOLD)}. Bisheriger Bestwert: {pct(quizzes[chapterId]?.best ?? finished.score)}.
           </p>

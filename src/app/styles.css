@@ -24,6 +24,13 @@
   --radius-s: 4px;
   --radius-m: 10px;
   --measure: 68ch;
+  /* Bewegung: ruhig-lebendig. Nur transform/opacity animieren (tests/unit/motion-tokens.test.ts). */
+  --motion-fast: 150ms;
+  --motion-base: 250ms;
+  --motion-slow: 400ms;
+  --motion-celebrate: 900ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
 *,
@@ -493,7 +500,7 @@ textarea:focus-visible {
   inset: -8px;
   border-radius: 50%;
   border: 2px solid #7fa0f0;
-  animation: ping 2.4s ease-out 1;
+  animation: ping var(--motion-celebrate) var(--ease-out) 1;
 }
 
 @keyframes ping {
@@ -1070,26 +1077,55 @@ textarea:focus-visible {
 }
 
 .flashcard {
-  display: grid;
-  align-content: center;
-  gap: 0.75rem;
+  display: block;
   width: 100%;
-  min-height: 14rem;
-  padding: 1.5rem;
+  padding: 0;
   font: inherit;
   text-align: left;
   color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-m);
+  perspective: 1200px;
+  cursor: pointer;
+}
+
+.flash-inner {
+  display: grid;
+  min-height: 14rem;
+  transform-style: preserve-3d;
+  transition: transform var(--motion-slow) var(--ease-out);
+}
+
+.flashcard.flipped .flash-inner {
+  transform: rotateY(180deg);
+}
+
+.flash-face {
+  grid-area: 1 / 1;
+  display: grid;
+  align-content: center;
+  gap: 0.75rem;
+  padding: 1.5rem;
   background: #fff;
   border: 2px solid var(--ink);
   border-radius: var(--radius-m);
   box-shadow: 6px 6px 0 var(--signal-soft);
-  cursor: pointer;
+  backface-visibility: hidden;
+  /* Die verdeckte Seite verschwindet erst, wenn die Karte auf der Kante steht. */
+  transition: visibility 0s linear calc(var(--motion-slow) / 2);
 }
 
-.flashcard.flipped {
+.flash-back {
+  transform: rotateY(180deg);
   background: var(--ink);
   color: #fff;
-  box-shadow: 6px 6px 0 var(--pass-soft);
+  box-shadow: -6px 6px 0 var(--pass-soft);
+}
+
+.flashcard:not(.flipped) .flash-back,
+.flashcard.flipped .flash-front {
+  visibility: hidden;
 }
 
 .flash-side {
@@ -1559,8 +1595,11 @@ textarea:focus-visible {
 }
 
 .review-flash {
-  min-height: 12rem;
   cursor: default;
+}
+
+.review-flash .flash-inner {
+  min-height: 12rem;
 }
 
 .review-flash p {
@@ -1568,8 +1607,7 @@ textarea:focus-visible {
 }
 
 .review-back {
-  padding-top: 0.75rem;
-  border-top: 1px solid rgb(255 255 255 / 0.35);
+  display: block;
 }
 
 .btn-pass {
@@ -2144,6 +2182,169 @@ textarea:focus-visible {
   .topic-score {
     margin-left: 0;
     flex-basis: 100%;
+  }
+}
+
+/* ---------- Bewegung (Tokens in :root, abgeschaltet bei prefers-reduced-motion) ---------- */
+
+.page {
+  animation: rise var(--motion-base) var(--ease-out);
+}
+
+.btn {
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.feedback {
+  animation: fade-rise var(--motion-base) var(--ease-out);
+}
+
+.mc-option.right,
+.quiz-progress li.right {
+  animation: pop var(--motion-base) var(--ease-spring);
+}
+
+.mc-option.wrong {
+  animation: nudge var(--motion-slow) var(--ease-out);
+}
+
+.quiz-progress li.wrong {
+  animation: pop var(--motion-base) var(--ease-out);
+}
+
+.score-meter span {
+  transform-origin: left center;
+  animation: fill-x var(--motion-celebrate) var(--ease-out);
+}
+
+.is-passed h1,
+.exam-verdict.verdict-ok {
+  animation: pop var(--motion-slow) var(--ease-spring);
+}
+
+.count-up {
+  display: inline-block;
+  animation: rise var(--motion-slow) var(--ease-out);
+}
+
+.hop-bestanden .hop-dot {
+  animation: hop-fill var(--motion-slow) var(--ease-spring) backwards;
+  animation-delay: calc(var(--i, 0) * var(--motion-fast) / 3);
+}
+
+/* Funkenkranz neben der Überschrift eines Meilensteins */
+.celebrate {
+  position: relative;
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-left: 0.6em;
+  vertical-align: middle;
+}
+
+.celebrate i {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pass);
+  opacity: 0;
+  transform: rotate(calc(var(--k) * 30deg)) translateY(-3.2rem) scale(0.4);
+  animation: burst var(--motion-celebrate) var(--ease-out);
+}
+
+.celebrate i:nth-child(3n + 1) {
+  background: var(--signal);
+}
+
+.celebrate i:nth-child(3n + 2) {
+  background: var(--caution-line);
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(6px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.97);
+  }
+  55% {
+    transform: scale(1.025);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+
+@keyframes fill-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes hop-fill {
+  from {
+    opacity: 0.3;
+    transform: scale(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes burst {
+  0% {
+    opacity: 0;
+    transform: rotate(calc(var(--k) * 30deg)) translateY(0) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--k) * 30deg)) translateY(-3.2rem) scale(1);
   }
 }
 

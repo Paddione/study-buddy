@@ -5,6 +5,7 @@ import { daysBetween, fmtDate, hours, pct } from '../format';
 import { useReview } from '../review-data';
 import { href } from '../router';
 import { useApp } from '../state';
+import { CountUp } from '../components/CountUp';
 
 export function Dashboard() {
   const { manifest, exercises, exerciseState, quizzes, mistakes, plan, planError, settings, chapterStatus, today, tiers, tierOptions } = useApp();
@@ -102,18 +103,18 @@ export function Dashboard() {
           <div>
             <dt>Kapitel bestanden</dt>
             <dd>
-              {passed} von {manifest.chapters.length}
+              <CountUp value={passed} /> von {manifest.chapters.length}
             </dd>
           </div>
           <div>
             <dt>Übungen gelöst</dt>
             <dd>
-              {solved} von {exercises.length}
+              <CountUp value={solved} /> von {exercises.length}
             </dd>
           </div>
           <div>
             <dt>Quiz-Bestwert im Schnitt</dt>
-            <dd>{avg == null ? 'noch kein Quiz' : pct(avg)}</dd>
+            <dd>{avg == null ? 'noch kein Quiz' : <CountUp value={avg} format={pct} />}</dd>
           </div>
         </dl>
       </section>

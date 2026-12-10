@@ -11,6 +11,7 @@ import { href, navigate } from '../router';
 import { useActiveTime } from '../activity';
 import { todayIso, useApp } from '../state';
 import { store } from '../store';
+import { Flashcard } from '../components/Flashcard';
 
 type Tab = 'erklaerung' | 'text' | 'karten';
 const TABS: [Tab, string][] = [
@@ -136,10 +137,24 @@ function Flashcards({ gen }: { gen: GeneratedChapter }) {
       <p className="flash-count" aria-live="polite">
         Karte {i + 1} von {gen.flashcards.length}
       </p>
-      <button type="button" className={`flashcard${flipped ? ' flipped' : ''}`} onClick={() => setFlipped((f) => !f)} aria-label={flipped ? 'Antwort, klicken für Frage' : 'Frage, klicken für Antwort'}>
-        <span className="flash-side">{flipped ? 'Antwort' : 'Frage'}</span>
-        <span className="flash-text">{flipped ? card.back : card.front}</span>
-      </button>
+      <Flashcard
+        key={i}
+        flipped={flipped}
+        onFlip={() => setFlipped((f) => !f)}
+        hint={flipped ? 'umdrehen für Frage' : 'umdrehen für Antwort'}
+        front={
+          <>
+            <span className="flash-side">Frage</span>
+            <span className="flash-text">{card.front}</span>
+          </>
+        }
+        back={
+          <>
+            <span className="flash-side">Antwort</span>
+            <span className="flash-text">{card.back}</span>
+          </>
+        }
+      />
       <div className="flash-nav">
         <button type="button" className="btn btn-quiet" onClick={() => go(-1)}>
           Vorige Karte

@@ -34,7 +34,7 @@ test('Lernfluss: Plan, Kapitel, Quiz, Übung, Neuladen, Export/Import', async ({
   await expect(page.getByRole('heading', { name: /1\.1\s+Rahmen und Pakete/ })).toBeVisible();
   await expect(page.locator('.text-figure img')).toBeVisible();
   await page.getByRole('tab', { name: 'Merkkarten' }).click();
-  await page.getByRole('button', { name: /Frage, klicken/ }).click();
+  await page.getByRole('button', { name: /umdrehen für Antwort/ }).click();
   await expect(page.getByText('Die Sicherungsschicht (Schicht 2).')).toBeVisible();
 
   // Kapitelquiz komplett richtig beantworten
