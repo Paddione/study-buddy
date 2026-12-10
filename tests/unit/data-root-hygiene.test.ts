@@ -38,3 +38,17 @@ describe('removeStaleImports (Reste abgebrochener Importe)', () => {
     expect(removeStaleImports(join(root, 'gibtsnicht'))).toEqual([]);
   });
 });
+
+describe('nativeProjectRoot (Windows-Kurzpfade wie C:\\Users\\PATRIC~1)', () => {
+  it('löst das Projektverzeichnis über realpath.native auf', async () => {
+    const { nativeProjectRoot } = await import('../../src/server/data-root.js');
+    const seen: string[] = [];
+    const real = (p: string) => (seen.push(p), p.replace('PATRIC~1', 'PatrickKorczewski'));
+    expect(nativeProjectRoot('C:\\Users\\PATRIC~1\\Temp\\sb', real)).toBe('C:\\Users\\PatrickKorczewski\\Temp\\sb');
+    expect(seen).toEqual(['C:\\Users\\PATRIC~1\\Temp\\sb']);
+  });
+  it('behält den Pfad, wenn realpath scheitert', async () => {
+    const { nativeProjectRoot } = await import('../../src/server/data-root.js');
+    expect(nativeProjectRoot('/repo', () => { throw new Error('ENOENT'); })).toBe('/repo');
+  });
+});
