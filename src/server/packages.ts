@@ -230,7 +230,27 @@ export function packagesMiddleware(dataRoot: string) {
   };
 }
 
-/** Leere Datenwurzel: `index.json` mit leerer Liste anlegen, damit die App den Import anbietet. */
+export const STALE_IMPORT_MS = 10 * 60 * 1000;
+
+/** Zwischenordner abgebrochener Importe (`.import-*`), die älter als `maxAgeMs` sind, löschen. */
+export function removeStaleImports(root: string, now = Date.now(), maxAgeMs = STALE_IMPORT_MS): string[] {
+  if (!existsSync(root)) return [];
+  const removed: string[] = [];
+  for (const d of readdirSync(root, { withFileTypes: true })) {
+    if (!d.isDirectory() || !d.name.startsWith('.import-')) continue;
+    const dir = join(root, d.name);
+    if (now - statSync(dir).mtimeMs < maxAgeMs) continue;
+    rmSync(dir, REMOVE_OPTS);
+    removed.push(d.name);
+  }
+  return removed.sort();
+}
+
+/**
+ * Beim Serverstart: Reste abgebrochener Importe entfernen und bei leerer Datenwurzel `index.json` mit
+ * leerer Liste anlegen, damit die App den Import anbietet.
+ */
 export function ensureDataRoot(root: string): void {
+  removeStaleImports(root);
   if (!existsSync(join(root, 'index.json')) || !statSync(join(root, 'index.json')).isFile()) updateIndex(root);
 }

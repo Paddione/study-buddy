@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { resolve, sep } from 'node:path';
 
 /** Paketordner der Entwicklungsumgebung des Repo-Eigners (Laufwerk F: unter WSL). */
 export const LEGACY_DATA_ROOT = '/mnt/f/study-buddy-content/_built';
@@ -14,4 +14,16 @@ export function resolveDataRoot(env: NodeJS.ProcessEnv = process.env, cwd = proc
   if (env.STUDY_BUDDY_DATA) return resolve(cwd, env.STUDY_BUDDY_DATA);
   if (exists(LEGACY_DATA_ROOT)) return LEGACY_DATA_ROOT;
   return resolve(cwd, LOCAL_DATA_ROOT);
+}
+
+/**
+ * Filter für `server.watch.ignored`: Vite soll die Datenwurzel nicht beobachten. Unter Windows hält der
+ * Watcher sonst Handles auf die Paketordner, und der Paketimport kann sie nicht umbenennen.
+ */
+export function isInsideDataRoot(dataRoot: string): (path: string) => boolean {
+  const root = resolve(dataRoot);
+  return (path) => {
+    const p = resolve(path);
+    return p === root || p.startsWith(root + sep);
+  };
 }
