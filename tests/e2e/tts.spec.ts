@@ -17,6 +17,9 @@ test.beforeEach(async ({ page }) => {
         this.text = text;
       }
     }
+    // Die Audio-Fixture ist ~1 s lang und endet sonst vor dem Pause-Klick: Wiedergabe stummschalten
+    Object.defineProperty(HTMLMediaElement.prototype, 'play', { configurable: true, value: () => Promise.resolve() });
+    Object.defineProperty(HTMLMediaElement.prototype, 'pause', { configurable: true, value: () => undefined });
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: MockUtterance, configurable: true });
     Object.defineProperty(window, 'speechSynthesis', {
       configurable: true,
