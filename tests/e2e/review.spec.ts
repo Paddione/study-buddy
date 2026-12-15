@@ -67,3 +67,40 @@ test('Wiederholung: Fehlerkorb und Leitner-Karten', async ({ page }) => {
   await expect(page.locator('.leitner-box').nth(2).locator('.leitner-count')).toHaveText('4');
   await expectAccessible(page, 'Wiederholung leer');
 });
+
+test('Wiederholung: falsch beantwortete Übungen mit Links zu Übung und Abschnitt', async ({ page }) => {
+  await page.goto('/#/wiederholung');
+  await expect(page.getByText('Keine. Übungen mit falscher Selbsttest-Antwort')).toBeVisible();
+
+  // a) falsch, b) richtig beantworten
+  await page.goto('/#/uebungen/DEMO01-IDU11');
+  const mc = page.getByRole('region', { name: 'Selbsttest' });
+  await mc.getByRole('group', { name: 'a) Welches Gerät liest Rahmen?' }).getByRole('button', { name: /Der Router/ }).click();
+  await mc.getByRole('group', { name: 'b) Welches Gerät liest Pakete?' }).getByRole('button', { name: /Der Router/ }).click();
+  await expect(page.locator('.save-state')).toHaveText('Gespeichert');
+
+  await page.goto('/#/wiederholung');
+  const failed = page.getByRole('region', { name: 'Falsch beantwortete Übungen' });
+  await expect(failed.getByTestId('failed-count')).toContainText('1 Übung mit falscher Antwort');
+  await expect(failed.getByText('a) Welches Gerät liest Rahmen?')).toBeVisible();
+  await expect(failed.getByText('Richtig: B: Der Switch')).toBeVisible();
+  await expect(failed.getByText('b) Welches Gerät liest Pakete?')).toHaveCount(0);
+  await expectAccessible(page, 'Wiederholung mit Fehlerliste');
+
+  // Nachlesen springt in den Studientext zum Abschnitt der Übung
+  const readUp = failed.getByRole('link', { name: /^Nachlesen: Abschnitt/ });
+  await expect(readUp).toHaveAttribute('href', /ansicht=text&abschnitt=/);
+  await readUp.click();
+  await expect(page.getByRole('tab', { name: 'Studientext' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.text-heading:focus')).toBeVisible();
+
+  // Zur Übung, dort per „Nochmal“ richtig beantworten → Liste leer
+  await page.goto('/#/wiederholung');
+  await failed.getByRole('link', { name: 'Zur Übung mit Lösung' }).click();
+  await expect(page).toHaveURL(/uebungen\/DEMO01-IDU11/);
+  await mc.getByRole('button', { name: 'Nochmal' }).first().click();
+  await mc.getByRole('group', { name: 'a) Welches Gerät liest Rahmen?' }).getByRole('button', { name: /Der Switch/ }).click();
+  await expect(page.locator('.save-state')).toHaveText('Gespeichert');
+  await page.goto('/#/wiederholung');
+  await expect(page.getByText('Keine. Übungen mit falscher Selbsttest-Antwort')).toBeVisible();
+});

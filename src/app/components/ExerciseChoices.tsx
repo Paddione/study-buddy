@@ -162,7 +162,7 @@ function InputQuestion({ q, qid, answer, onAnswer }: { q: ExerciseNumeric | Exer
   );
 }
 
-function solutionText(q: ExerciseQuestion): string {
+export function solutionText(q: ExerciseQuestion): string {
   if (q.type === 'match') return q.items.map((it) => `${it.label} → ${q.options[it.answer]}`).join('; ');
   if (q.type === 'numeric') return `${formatNumber(q.answer)}${q.unit ? ` ${q.unit}` : ''}`;
   if (q.type === 'text') return q.accept[0];

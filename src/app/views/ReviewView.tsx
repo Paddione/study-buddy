@@ -8,6 +8,8 @@ import { href } from '../router';
 import { todayIso, useApp } from '../state';
 import { store } from '../store';
 import { Flashcard } from '../components/Flashcard';
+import { solutionText } from '../components/ExerciseChoices';
+import { useFailedExercises } from '../failed-exercises';
 
 type Item =
   | { kind: 'card'; key: string; chapterId: string; chapterTitle: string; front: string; back: string; box: number }
@@ -44,6 +46,63 @@ function LeitnerBoxes({ data, mistakes }: { data: ReviewData; mistakes: number }
           <span className="leitner-gap">raus nach 2 × richtig</span>
         </li>
       </ol>
+    </section>
+  );
+}
+
+/** Übungen mit falscher Selbsttest-Antwort, je mit Link zur Übung und zum erklärenden Abschnitt. */
+function FailedExercises() {
+  const { manifest } = useApp();
+  const list = useFailedExercises();
+  return (
+    <section className="failed" aria-labelledby="failed-h">
+      <h2 id="failed-h">Falsch beantwortete Übungen</h2>
+      {list == null ? (
+        <p className="loading">Übungen werden geprüft …</p>
+      ) : list.length === 0 ? (
+        <p className="review-explain">Keine. Übungen mit falscher Selbsttest-Antwort erscheinen hier, bis du sie über „Nochmal“ richtig beantwortest.</p>
+      ) : (
+        <>
+          <p className="review-explain" data-testid="failed-count">
+            {list.length === 1 ? '1 Übung' : `${list.length} Übungen`} mit falscher Antwort. Lies den Abschnitt nach und versuche die Übung erneut.
+          </p>
+          <ul className="failed-list">
+            {list.map(({ exercise: e, wrong, readUp }) => {
+              const ch = manifest.chapters.find((c) => c.id === e.chapterId);
+              return (
+                <li key={e.id} className="failed-item">
+                  <h3 className="failed-title">
+                    <a href={href('uebungen', e.id)}>{e.label}</a>
+                  </h3>
+                  <p className="failed-where">
+                    {e.heftId}
+                    {ch && `, Kapitel ${ch.number} ${ch.title}`}
+                  </p>
+                  <ul className="failed-questions">
+                    {wrong.map((q, i) => (
+                      <li key={i}>
+                        <span className="failed-q">
+                          {q.part && `${q.part}) `}
+                          {q.question}
+                        </span>{' '}
+                        <span className="failed-solution">Richtig: {solutionText(q)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="failed-links">
+                    <a href={href('uebungen', e.id)}>Zur Übung mit Lösung</a>
+                    {readUp && (
+                      <a href={readUp.href}>
+                        Nachlesen: {readUp.label}
+                      </a>
+                    )}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
     </section>
   );
 }
@@ -115,8 +174,9 @@ function QuestionStep({ item, onDone }: { item: Extract<Item, { kind: 'question'
   );
 }
 
-export function ReviewView() {
+export function ReviewView({ autostart = false }: { autostart?: boolean }) {
   const { pkg, manifest, mistakes } = useApp();
+  const [started, setStarted] = useState(autostart);
   const data = useReview();
   const [round, setRound] = useState<Item[] | null>(null);
   const [step, setStep] = useState(0);
@@ -160,16 +220,29 @@ export function ReviewView() {
   const mistakeCount = Object.keys(mistakes).length;
   if (!round) return <p className="loading">Wiederholung wird zusammengestellt …</p>;
 
-  if (!round.length) {
+  if (!started || !round.length) {
     return (
       <div className="page review">
         <header className="page-head">
           <h1>Wiederholung</h1>
-          <p className="lede">Heute ist nichts fällig.</p>
+          <p className="lede">Falsch beantwortete Übungen nachlesen, dann Merkkarten und Fehlerkorb wiederholen.</p>
         </header>
-        <p className="review-explain">
-          Merkkarten eines Kapitels kommen in den Kasten, sobald du das Kapitel öffnest. Falsch beantwortete Quizfragen landen im Fehlerkorb und bleiben dort, bis du sie zweimal hintereinander richtig beantwortest.
-        </p>
+        <FailedExercises />
+        <section className="review-round" aria-labelledby="round-h">
+          <h2 id="round-h">Wiederholungsrunde</h2>
+          {round.length ? (
+            <p>
+              <button type="button" className="btn btn-primary" onClick={() => setStarted(true)}>
+                Runde starten ({round.length === 1 ? '1 Eintrag' : `${round.length} Einträge`} fällig)
+              </button>
+            </p>
+          ) : (
+            <p className="review-none">Heute ist nichts fällig.</p>
+          )}
+          <p className="review-explain">
+            Merkkarten eines Kapitels kommen in den Kasten, sobald du das Kapitel öffnest. Falsch beantwortete Quizfragen landen im Fehlerkorb und bleiben dort, bis du sie zweimal hintereinander richtig beantwortest.
+          </p>
+        </section>
         <LeitnerBoxes data={data} mistakes={mistakeCount} />
         <p>
           <a href={href()}>Zur Übersicht</a>

@@ -3255,3 +3255,46 @@ textarea:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+/* Wiederholung: falsch beantwortete Übungen */
+.failed,
+.review-round {
+  margin-block: 1.5rem;
+}
+.failed-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.failed-item {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--fail);
+  border-radius: 6px;
+}
+.failed-title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.failed-where {
+  margin: 0.15rem 0 0.5rem;
+  color: var(--ink-soft);
+  font-size: 0.9em;
+}
+.failed-questions {
+  margin: 0 0 0.5rem;
+  padding-left: 1.2rem;
+}
+.failed-questions li + li {
+  margin-top: 0.3rem;
+}
+.failed-solution {
+  color: var(--ink-soft);
+}
+.failed-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+}

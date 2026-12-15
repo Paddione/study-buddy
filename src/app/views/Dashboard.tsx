@@ -90,7 +90,7 @@ export function Dashboard() {
             </div>
           </dl>
           {review.ready && review.due.length + review.questions.length > 0 ? (
-            <a className="btn btn-primary" href={href('wiederholung')}>
+            <a className="btn btn-primary" href={`${href('wiederholung')}?runde=1`}>
               Wiederholungsrunde starten
             </a>
           ) : (

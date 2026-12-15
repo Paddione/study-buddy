@@ -143,6 +143,9 @@ export function HelpView({ section }: { section: string | null }) {
           Der <strong>Fehlerkorb</strong> sammelt Quizfragen, die du falsch beantwortet hast. Eine Frage verlässt ihn, wenn du sie {MISTAKE_EXIT_STREAK}-mal hintereinander richtig beantwortest.
         </p>
         <p>
+          Oben im Tab „Wiederholung“ stehen alle <strong>Übungen mit falscher Selbsttest-Antwort</strong>, je mit der richtigen Lösung, einem Link zur Übung und einem Link zum Abschnitt im Studientext, der den Stoff erklärt. Eine Übung verschwindet aus der Liste, sobald du sie über „Nochmal“ richtig beantwortest.
+        </p>
+        <p>
           Die <a href={href()}>Übersicht</a> zeigt, wie viele Karten fällig sind und wie viele Fragen im Fehlerkorb liegen. „Wiederholungsrunde starten“ führt durch alles Fällige, Kapitel mit Kernthema zuerst.
         </p>
       </Section>

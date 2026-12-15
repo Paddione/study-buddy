@@ -28,7 +28,7 @@ function Shell() {
   const [section, a, b] = parts;
   let view;
   if (section === 'plan') view = <PlanView />;
-  else if (section === 'wiederholung') view = <ReviewView />;
+  else if (section === 'wiederholung') view = <ReviewView autostart={query.get('runde') === '1'} />;
   else if (section === 'probeklausur') view = <ExamView key={a ?? ''} id={a} />;
   else if (section === 'uebungen') view = a ? <ExerciseDetail id={a} /> : <ExercisesView query={query} />;
   else if (section === 'einstellungen') view = <SettingsView />;
@@ -36,7 +36,7 @@ function Shell() {
   else if (section === 'kapitel' && a && b === 'quiz') view = <QuizView chapterId={a} />;
   else if (section === 'kapitel' && a) {
     const t = query.get('ansicht');
-    view = <ChapterView id={a} tab={t === 'text' || t === 'karten' ? t : 'erklaerung'} />;
+    view = <ChapterView id={a} tab={t === 'text' || t === 'karten' ? t : 'erklaerung'} section={query.get('abschnitt')} />;
   } else view = <Dashboard />;
 
   return (

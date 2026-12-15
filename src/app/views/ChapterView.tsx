@@ -36,7 +36,7 @@ function BlockView({ block }: { block: Block }) {
     case 'heading': {
       const H = (`h${block.level}` as 'h2' | 'h3' | 'h4');
       return (
-        <H id={block.sectionId} className="text-heading">
+        <H id={block.sectionId} className="text-heading" tabIndex={-1}>
           {block.number && <span className="section-no">{block.number}</span>} {block.text}
         </H>
       );
@@ -185,7 +185,8 @@ function Flashcards({ gen }: { gen: GeneratedChapter }) {
   );
 }
 
-export function ChapterView({ id, tab }: { id: string; tab: Tab }) {
+/** `section`: Abschnitts-ID (`?abschnitt=`), zu der der Studientext nach dem Laden springt. */
+export function ChapterView({ id, tab, section }: { id: string; tab: Tab; section?: string | null }) {
   const { pkg, manifest, chapterStatus, quizzes } = useApp();
   const [chapter, setChapter] = useState<Chapter | null>(null);
   const [gen, setGen] = useState<GeneratedChapter | null | undefined>(undefined);
@@ -210,6 +211,14 @@ export function ChapterView({ id, tab }: { id: string; tab: Tab }) {
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   }, [pkg, id]);
+
+  useEffect(() => {
+    if (!chapter || !section || tab !== 'text') return;
+    const h = document.getElementById(section);
+    if (!h) return;
+    h.scrollIntoView({ block: 'start' });
+    h.focus({ preventScroll: true });
+  }, [chapter, section, tab]);
 
   if (!ref) return <p className="notice">Kapitel {id} gibt es in diesem Paket nicht. <a href={href()}>Zur Übersicht</a></p>;
   const idx = manifest.chapters.indexOf(ref);
