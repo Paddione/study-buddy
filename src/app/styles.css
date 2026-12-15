@@ -3298,3 +3298,8 @@ textarea:focus-visible {
   gap: 0.5rem 1.25rem;
   margin: 0;
 }
+
+.review-card-source {
+  margin: 0 0 0.5rem;
+  font-size: 0.9em;
+}

@@ -93,7 +93,7 @@ export function HelpView({ section }: { section: string | null }) {
             <strong>Kapitel lernen.</strong> Erklärung lesen, Grafiken durchspielen, Merkkarten umdrehen, dann die Wissensabfrage machen.
           </li>
           <li>
-            <strong>Regelmäßig wiederholen.</strong> Sobald Merkkarten oder Fehler fällig sind, startest du auf der Übersicht eine Wiederholungsrunde.
+            <strong>Regelmäßig wiederholen.</strong> Sobald Karteikarten oder Fehler fällig sind, startest du auf der Übersicht eine Wiederholungsrunde.
           </li>
         </ol>
       </Section>
@@ -137,7 +137,7 @@ export function HelpView({ section }: { section: string | null }) {
 
       <Section id="wiederholung">
         <p>
-          Sobald du ein Kapitel öffnest, kommen seine Merkkarten in den Karteikasten. Er hat {BOX_INTERVALS.length} Fächer mit den Abständen {BOX_INTERVALS.map(days).join(', ')}. „Gewusst“ schiebt eine Karte ins nächste Fach, „Nicht gewusst“ zurück in Fach 1.
+          Sobald du ein Kapitel öffnest, kommen die Selbsttest-Fragen seiner Übungen (Auswahl, Zuordnung, Zahl, Text) als Karten in den Karteikasten. Er hat {BOX_INTERVALS.length} Fächer mit den Abständen {BOX_INTERVALS.map(days).join(', ')}. Eine richtige Antwort schiebt die Karte ins nächste Fach, eine falsche zurück in Fach 1. Der Karteikasten zählt getrennt vom Übungsstatus. Die Merkkarten im Kapitel bleiben zum freien Lernen.
         </p>
         <p>
           Der <strong>Fehlerkorb</strong> sammelt Quizfragen, die du falsch beantwortet hast. Eine Frage verlässt ihn, wenn du sie {MISTAKE_EXIT_STREAK}-mal hintereinander richtig beantwortest.

@@ -1,5 +1,5 @@
 /**
- * Wiederholung: Leitner-Kasten für Merkkarten und Fehlerkorb für Quizfragen.
+ * Wiederholung: Leitner-Kasten für die Übungsfragen (Selbsttest) und Fehlerkorb für Quizfragen.
  * Reine Funktionen, Datumsangaben als ISO-Tag (YYYY-MM-DD).
  */
 
@@ -25,7 +25,8 @@ export interface MistakeState {
   updatedAt: string;
 }
 
-export const cardKey = (chapterId: string, index: number) => `${chapterId}#${index}`;
+/** Karteikarte = eine Selbsttest-Frage einer Übung (Index der Frage innerhalb der Übung). */
+export const cardKey = (exerciseId: string, index: number) => `ex:${exerciseId}#${index}`;
 export const mistakeKey = (chapterId: string, questionId: string) => `${chapterId}#${questionId}`;
 
 export function addDays(iso: string, days: number): string {
@@ -44,22 +45,18 @@ export function reviewCard(prev: CardState | undefined, known: boolean, today: s
 export interface DueCard {
   key: string;
   chapterId: string;
-  index: number;
   box: number;
 }
 
 /**
  * Fällige Karten: neue Karten geöffneter Kapitel sowie Karten, deren Termin erreicht ist.
- * `chapters` in Paketreihenfolge mit der Zahl ihrer Merkkarten.
+ * `items` in Paketreihenfolge, je Karte mit dem Kapitel, dem sie zugeordnet ist.
  */
-export function dueCards(input: { chapters: { id: string; cardCount: number }[]; opened: Record<string, unknown>; cards: Record<string, CardState>; today: string }): DueCard[] {
+export function dueCards(input: { items: { key: string; chapterId: string }[]; opened: Record<string, unknown>; cards: Record<string, CardState>; today: string }): DueCard[] {
   const out: DueCard[] = [];
-  for (const c of input.chapters) {
-    for (let i = 0; i < c.cardCount; i++) {
-      const key = cardKey(c.id, i);
-      const s = input.cards[key];
-      if (s ? s.due <= input.today : c.id in input.opened) out.push({ key, chapterId: c.id, index: i, box: s?.box ?? 1 });
-    }
+  for (const it of input.items) {
+    const s = input.cards[it.key];
+    if (s ? s.due <= input.today : it.chapterId in input.opened) out.push({ key: it.key, chapterId: it.chapterId, box: s?.box ?? 1 });
   }
   return out;
 }
@@ -75,14 +72,14 @@ export function applyAnswer(prev: MistakeState | undefined, correct: boolean, re
   return streak >= MISTAKE_EXIT_STREAK ? null : { ...prev, streak, updatedAt: now };
 }
 
-export type RoundItem = { kind: 'card'; key: string; chapterId: string; index: number } | { kind: 'question'; key: string; chapterId: string; questionId: string };
+export type RoundItem = { kind: 'card'; key: string; chapterId: string } | { kind: 'question'; key: string; chapterId: string; questionId: string };
 
 /**
  * Wiederholungsrunde: Kernthemen-Kapitel zuerst (in Paketreihenfolge), innerhalb jeder Gruppe
  * Karten und Fehlerkorb-Fragen abwechselnd, höchstens `limit` Elemente.
  */
 export function buildRound(input: {
-  cards: { key: string; chapterId: string; index: number }[];
+  cards: { key: string; chapterId: string }[];
   questions: { key: string; chapterId: string; questionId: string }[];
   chapters: { id: string; core: boolean }[];
   limit?: number;
@@ -90,7 +87,7 @@ export function buildRound(input: {
   const order = new Map(input.chapters.map((c, i) => [c.id, i]));
   const core = new Set(input.chapters.filter((c) => c.core).map((c) => c.id));
   const rank = (chapterId: string) => order.get(chapterId) ?? Number.MAX_SAFE_INTEGER;
-  const cards: RoundItem[] = input.cards.map((c) => ({ kind: 'card', key: c.key, chapterId: c.chapterId, index: c.index }));
+  const cards: RoundItem[] = input.cards.map((c) => ({ kind: 'card', key: c.key, chapterId: c.chapterId }));
   const questions: RoundItem[] = input.questions.map((q) => ({ kind: 'question', key: q.key, chapterId: q.chapterId, questionId: q.questionId }));
   const byChapter = (a: RoundItem, b: RoundItem) => rank(a.chapterId) - rank(b.chapterId);
 

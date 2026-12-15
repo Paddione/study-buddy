@@ -4,7 +4,7 @@ import { expectAccessible } from './a11y';
 
 const gen = JSON.parse(readFileSync('tests/fixtures/generated/DEMO01-K1.json', 'utf8'));
 
-test('Wiederholung: Fehlerkorb und Leitner-Karten', async ({ page }) => {
+test('Wiederholung: Fehlerkorb und Karteikasten mit Übungsfragen', async ({ page }) => {
   // Kapitel öffnen macht seine Merkkarten fällig
   await page.goto('/#/kapitel/DEMO01-K1');
   await expect(page.getByRole('heading', { level: 1, name: 'Pakete und Wege' })).toBeVisible();
@@ -21,29 +21,45 @@ test('Wiederholung: Fehlerkorb und Leitner-Karten', async ({ page }) => {
   }
   await expect(page.getByText('7 von 8 richtig')).toBeVisible();
 
-  // Übersicht: 5 Karten fällig, 1 Frage im Fehlerkorb
+  // Übersicht: 4 Übungsfragen aus K1 im Karteikasten fällig, 1 Frage im Fehlerkorb
   await page.goto('/');
   await expect(page.getByTestId('mistake-count')).toHaveText('1 Frage');
-  await expect(page.getByTestId('due-cards')).toHaveText('5');
+  await expect(page.getByTestId('due-cards')).toHaveText('4');
   await page.getByRole('link', { name: 'Wiederholungsrunde starten' }).click();
 
-  // Runde 1: Fehlerkorb-Frage (Kernthema) zuerst, dann die fünf Karten
-  await expect(page.getByRole('heading', { level: 1, name: 'Frage 1 von 6' })).toBeVisible();
+  // Runde 1: Fehlerkorb-Frage (Kernthema) zuerst, dann die vier Karteikarten
+  await expect(page.getByRole('heading', { level: 1, name: 'Frage 1 von 5' })).toBeVisible();
   await expectAccessible(page, 'Wiederholung Frage');
   await page.getByLabel('Switch', { exact: true }).check();
   await page.getByRole('button', { name: 'Antwort prüfen' }).click();
   await expect(page.getByText('Richtig.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Weiter' }).click();
-  for (let n = 2; n <= 6; n++) {
-    await expect(page.getByRole('heading', { level: 1, name: `Karte ${n} von 6` })).toBeVisible();
-    await expect(page.getByText(gen.flashcards[n - 2].front)).toBeVisible();
-    await page.getByRole('button', { name: 'Antwort zeigen' }).click();
-    await expect(page.getByText(gen.flashcards[n - 2].back)).toBeVisible();
-    if (n === 2) await expectAccessible(page, 'Wiederholung Karte');
-    await page.getByRole('button', { name: n === 6 ? 'Nicht gewusst' : 'Gewusst', exact: true }).click();
-  }
+
+  const card = page.getByRole('region', { name: 'Karteikarte' });
+  const next = page.getByRole('button', { name: 'Weiter', exact: true });
+  await expect(page.getByRole('heading', { level: 1, name: 'Karte 2 von 5' })).toBeVisible();
+  await expect(card.getByText('a) Welches Gerät liest Rahmen?')).toBeVisible();
+  await expect(next).toBeDisabled();
+  await card.getByRole('button', { name: /Der Switch/ }).click();
+  await expect(card.getByText('Richtig.')).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Nochmal' })).toHaveCount(0);
+  await expectAccessible(page, 'Wiederholung Karteikarte');
+  await next.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Karte 3 von 5' })).toBeVisible();
+  await card.getByRole('button', { name: /Der Router/ }).click();
+  await next.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Karte 4 von 5' })).toBeVisible();
+  await card.getByRole('button', { name: /Broadcast-Domänen/ }).click();
+  await next.click();
+  // Zuordnung mit einem Fehler → zurück in Fach 1
+  await expect(page.getByRole('heading', { level: 1, name: 'Karte 5 von 5' })).toBeVisible();
+  await card.getByLabel('Switch').selectOption('Schicht 3 (Pakete)');
+  await card.getByLabel('Router').selectOption('Schicht 3 (Pakete)');
+  await card.getByLabel('Bridge').selectOption('Schicht 2 (Rahmen)');
+  await expect(card.getByText('2 von 3 richtig zugeordnet.')).toBeVisible();
+  await next.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Runde beendet' })).toBeVisible();
-  await expect(page.getByText('4 von 5 Karten gewusst. 1 von 1 Fragen richtig. Im Fehlerkorb liegt 1 Frage.')).toBeVisible();
+  await expect(page.getByText('3 von 4 Karten richtig. 1 von 1 Fragen richtig. Im Fehlerkorb liegt 1 Frage.')).toBeVisible();
   await expectAccessible(page, 'Wiederholung Ende');
 
   // Runde 2: nur noch die Frage; zweite richtige Antwort in Folge leert den Fehlerkorb
@@ -64,7 +80,7 @@ test('Wiederholung: Fehlerkorb und Leitner-Karten', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Wiederholung' })).toBeVisible();
   await expect(page.getByText('Heute ist nichts fällig.')).toBeVisible();
   await expect(page.locator('.leitner-box').nth(2)).toContainText('Fach 2');
-  await expect(page.locator('.leitner-box').nth(2).locator('.leitner-count')).toHaveText('4');
+  await expect(page.locator('.leitner-box').nth(2).locator('.leitner-count')).toHaveText('3');
   await expectAccessible(page, 'Wiederholung leer');
 });
 

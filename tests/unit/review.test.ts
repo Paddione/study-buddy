@@ -28,23 +28,24 @@ describe('review: Leitner-Kasten', () => {
   });
 
   it('macht neue Karten erst fällig, wenn das Kapitel geöffnet wurde, und alte nach ihrem Termin', () => {
-    const chapters = [
-      { id: 'K1', cardCount: 2 },
-      { id: 'K2', cardCount: 1 },
+    const items = [
+      { key: cardKey('K1-U1', 0), chapterId: 'K1' },
+      { key: cardKey('K1-U1', 1), chapterId: 'K1' },
+      { key: cardKey('K2-U1', 0), chapterId: 'K2' },
     ];
-    expect(dueCards({ chapters, opened: {}, cards: {}, today })).toEqual([]);
+    expect(dueCards({ items, opened: {}, cards: {}, today })).toEqual([]);
     const opened = { K1: { at: today } };
-    expect(dueCards({ chapters, opened, cards: {}, today }).map((c) => c.key)).toEqual([cardKey('K1', 0), cardKey('K1', 1)]);
+    expect(dueCards({ items, opened, cards: {}, today }).map((c) => c.key)).toEqual([cardKey('K1-U1', 0), cardKey('K1-U1', 1)]);
     const cards: Record<string, CardState> = {
-      [cardKey('K1', 0)]: { box: 2, due: '2027-01-11', reviewedAt: '2027-01-09' },
-      [cardKey('K1', 1)]: { box: 3, due: '2027-01-10', reviewedAt: '2027-01-06' },
-      [cardKey('K2', 0)]: { box: 1, due: '2027-01-09', reviewedAt: '2027-01-08' },
+      [cardKey('K1-U1', 0)]: { box: 2, due: '2027-01-11', reviewedAt: '2027-01-09' },
+      [cardKey('K1-U1', 1)]: { box: 3, due: '2027-01-10', reviewedAt: '2027-01-06' },
+      [cardKey('K2-U1', 0)]: { box: 1, due: '2027-01-09', reviewedAt: '2027-01-08' },
     };
-    expect(dueCards({ chapters, opened, cards, today }).map((c) => [c.key, c.box])).toEqual([
-      [cardKey('K1', 1), 3],
-      [cardKey('K2', 0), 1],
+    expect(dueCards({ items, opened, cards, today }).map((c) => [c.key, c.box])).toEqual([
+      [cardKey('K1-U1', 1), 3],
+      [cardKey('K2-U1', 0), 1],
     ]);
-    expect(dueCards({ chapters, opened, cards, today: '2027-01-11' })).toHaveLength(3);
+    expect(dueCards({ items, opened, cards, today: '2027-01-11' })).toHaveLength(3);
   });
 });
 
@@ -74,7 +75,7 @@ describe('review: Rundenzusammenstellung', () => {
     { id: 'B', core: true },
     { id: 'C', core: true },
   ];
-  const cards = (chapterId: string, n: number) => Array.from({ length: n }, (_, i) => ({ key: cardKey(chapterId, i), chapterId, index: i }));
+  const cards = (chapterId: string, n: number) => Array.from({ length: n }, (_, i) => ({ key: cardKey(`${chapterId}-U1`, i), chapterId }));
   const question = (chapterId: string, questionId: string) => ({ key: `${chapterId}#${questionId}`, chapterId, questionId });
 
   it('nimmt Kernthemen-Kapitel zuerst und mischt Karten mit Fehlerkorb-Fragen', () => {

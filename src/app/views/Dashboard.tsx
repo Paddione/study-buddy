@@ -79,7 +79,7 @@ export function Dashboard() {
         <div className="review-strip">
           <dl>
             <div>
-              <dt>Merkkarten fällig</dt>
+              <dt>Karteikarten fällig</dt>
               <dd data-testid="due-cards">{review.ready ? review.due.length : '…'}</dd>
             </div>
             <div>
@@ -94,7 +94,7 @@ export function Dashboard() {
               Wiederholungsrunde starten
             </a>
           ) : (
-            <p className="review-none">{review.ready ? 'Heute ist nichts fällig. Öffne ein Kapitel, dann kommen seine Merkkarten in den Kasten.' : ''}</p>
+            <p className="review-none">{review.ready ? 'Heute ist nichts fällig. Öffne ein Kapitel, dann kommen die Fragen seiner Übungen in den Karteikasten.' : ''}</p>
           )}
         </div>
       </section>

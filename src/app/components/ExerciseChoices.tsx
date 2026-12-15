@@ -10,14 +10,15 @@ type OnAnswer = (index: number, answer: QuestionAnswer) => void;
  * Interaktive Fragen einer Übung (je Teilaufgabe eine), sofort ausgewertet:
  * Einfachauswahl, Zuordnung (Auswahlliste je Element), Zahlen- und Texteingabe.
  */
-export function ExerciseChoices({ questions, selected, onSelect }: { questions: ExerciseQuestion[]; selected: QuestionAnswer[]; onSelect: OnAnswer }) {
+/** `retry = false` blendet „Nochmal“ aus (Karteikasten: eine Antwort je Abfrage). */
+export function ExerciseChoices({ questions, selected, onSelect, retry = true, label = 'Selbsttest' }: { questions: ExerciseQuestion[]; selected: QuestionAnswer[]; onSelect: OnAnswer; retry?: boolean; label?: string }) {
   const base = useId();
   const answered = questions.filter((q, i) => isAnswered(q, selected[i]));
   const right = questions.filter((q, i) => isCorrect(q, selected[i])).length;
   return (
-    <section className="ex-mc" aria-label="Selbsttest">
+    <section className="ex-mc" aria-label={label}>
       <p className="ex-mc-head">
-        <span>Selbsttest</span>
+        <span>{label}</span>
         {answered.length > 0 && (
           <span className="ex-mc-score">
             {right} von {questions.length} richtig
@@ -41,7 +42,7 @@ export function ExerciseChoices({ questions, selected, onSelect }: { questions: 
               <ChoiceQuestion q={q} qid={qid} answer={a} onAnswer={(v) => onSelect(i, v)} />
             )}
             <div className="ex-mc-feedback" role="status">
-              {isAnswered(q, a) && <Feedback q={q} answer={a} onReset={() => onSelect(i, null)} />}
+              {isAnswered(q, a) && <Feedback q={q} answer={a} onReset={retry ? () => onSelect(i, null) : undefined} />}
             </div>
           </div>
         );
@@ -169,7 +170,7 @@ export function solutionText(q: ExerciseQuestion): string {
   return `${LETTERS[q.correct]}: ${q.options[q.correct]}`;
 }
 
-function Feedback({ q, answer, onReset }: { q: ExerciseQuestion; answer: QuestionAnswer; onReset: () => void }) {
+function Feedback({ q, answer, onReset }: { q: ExerciseQuestion; answer: QuestionAnswer; onReset?: () => void }) {
   const ok = isCorrect(q, answer);
   const wrongItems = q.type === 'match' && Array.isArray(answer) ? q.items.filter((it, k) => answer[k] !== it.answer).length : 0;
   const verdict = ok
@@ -182,9 +183,11 @@ function Feedback({ q, answer, onReset }: { q: ExerciseQuestion; answer: Questio
       <p className="feedback-verdict">{verdict}</p>
       <p>{q.explanation}</p>
       {q.sectionRef && <p className="q-ref">Im Heft: Abschnitt {q.sectionRef}</p>}
-      <button type="button" className="btn btn-quiet" onClick={onReset}>
-        Nochmal
-      </button>
+      {onReset && (
+        <button type="button" className="btn btn-quiet" onClick={onReset}>
+          Nochmal
+        </button>
+      )}
     </div>
   );
 }

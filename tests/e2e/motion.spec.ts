@@ -80,15 +80,14 @@ test.describe('Bewegung', () => {
     await settle(page);
     await expectAccessible(page, 'Übersicht');
 
-    // Wiederholung: Karte dreht sich beim Aufdecken
+    // Wiederholung: Karteikarte mit Übungsfrage wird sofort ausgewertet
     await page.getByRole('link', { name: 'Wiederholungsrunde starten' }).click();
     await page.getByLabel('Switch', { exact: true }).check();
     await page.getByRole('button', { name: 'Antwort prüfen' }).click();
-    await page.getByRole('button', { name: 'Weiter' }).click();
-    const review = page.locator('.review-flash');
-    await page.getByRole('button', { name: 'Antwort zeigen' }).click();
-    await expect(page.getByText(gen.flashcards[0].back)).toBeVisible();
-    await expect.poll(() => review.locator('.flash-inner').evaluate((el) => getComputedStyle(el).transform)).toMatch(/^matrix(3d)?\(-1,/);
+    await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+    const reviewCard = page.getByRole('region', { name: 'Karteikarte' });
+    await reviewCard.getByRole('button', { name: /Der Switch/ }).click();
+    await expect(reviewCard.getByText('Richtig.')).toBeVisible();
     await settle(page);
     await expectAccessible(page, 'Wiederholung Karte');
 

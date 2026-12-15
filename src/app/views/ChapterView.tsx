@@ -195,7 +195,7 @@ export function ChapterView({ id, tab, section }: { id: string; tab: Tab; sectio
 
   useActiveTime(ref?.id, 'kapitel');
 
-  // Ab dem ersten Öffnen sind die Merkkarten des Kapitels in der Wiederholung fällig.
+  // Ab dem ersten Öffnen sind die Übungsfragen des Kapitels im Karteikasten fällig.
   useEffect(() => {
     if (manifest.chapters.some((c) => c.id === id)) void store.markOpened(pkg, id, todayIso());
   }, [pkg, id, manifest]);

@@ -188,7 +188,7 @@ export const store = {
     return next;
   },
 
-  /** Merkt sich das erste Öffnen eines Kapitels; ab dann sind seine Merkkarten fällig. */
+  /** Merkt sich das erste Öffnen eines Kapitels; ab dann sind seine Übungsfragen im Karteikasten fällig. */
   async markOpened(pkg: string, chapterId: string, at: string): Promise<void> {
     if (await get(key.opened(pkg, chapterId))) return;
     await put(key.opened(pkg, chapterId), { at } satisfies OpenedState);

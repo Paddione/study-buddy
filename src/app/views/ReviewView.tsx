@@ -7,12 +7,13 @@ import { useReview, type ReviewData } from '../review-data';
 import { href } from '../router';
 import { todayIso, useApp } from '../state';
 import { store } from '../store';
-import { Flashcard } from '../components/Flashcard';
-import { solutionText } from '../components/ExerciseChoices';
+import { ExerciseChoices, solutionText } from '../components/ExerciseChoices';
+import { isAnswered, isCorrect as isExerciseCorrect, type QuestionAnswer } from '../exercise-answers';
+import type { ReviewCard } from '../review-data';
 import { useFailedExercises } from '../failed-exercises';
 
 type Item =
-  | { kind: 'card'; key: string; chapterId: string; chapterTitle: string; front: string; back: string; box: number }
+  | { kind: 'card'; key: string; chapterId: string; chapterTitle: string; card: ReviewCard; box: number }
   | { kind: 'question'; key: string; chapterId: string; chapterTitle: string; question: QuizQuestion };
 
 interface Outcome {
@@ -108,42 +109,19 @@ function FailedExercises() {
 }
 
 function CardStep({ item, onDone }: { item: Extract<Item, { kind: 'card' }>; onDone: (known: boolean) => void }) {
-  const [shown, setShown] = useState(false);
+  const [answer, setAnswer] = useState<QuestionAnswer>(null);
+  const { exercise, question } = item.card;
+  const done = isAnswered(question, answer);
   return (
     <div className="review-card">
-      <Flashcard
-        flipped={shown}
-        className="review-flash"
-        front={
-          <>
-            <span className="flash-side">Merkkarte, Fach {item.box}</span>
-            <span className="flash-text">{item.front}</span>
-          </>
-        }
-        back={
-          <>
-            <span className="flash-side">Antwort</span>
-            <span className="flash-text review-back" role="status">
-              {item.back}
-            </span>
-          </>
-        }
-      />
+      <p className="review-card-source">
+        Karteikarte, Fach {item.box}: <a href={href('uebungen', exercise.id)}>{exercise.label}</a>
+      </p>
+      <ExerciseChoices questions={[question]} selected={[answer]} onSelect={(_, v) => v != null && setAnswer(v)} retry={false} label="Karteikarte" />
       <div className="form-actions">
-        {!shown ? (
-          <button type="button" className="btn btn-primary" onClick={() => setShown(true)}>
-            Antwort zeigen
-          </button>
-        ) : (
-          <>
-            <button type="button" className="btn btn-pass" onClick={() => onDone(true)}>
-              Gewusst
-            </button>
-            <button type="button" className="btn btn-quiet" onClick={() => onDone(false)}>
-              Nicht gewusst
-            </button>
-          </>
-        )}
+        <button type="button" className="btn btn-primary" disabled={!done} onClick={() => onDone(isExerciseCorrect(question, answer))}>
+          Weiter
+        </button>
       </div>
     </div>
   );
@@ -190,9 +168,9 @@ export function ReviewView({ autostart = false }: { autostart?: boolean }) {
     const title = (id: string) => manifest.chapters.find((c) => c.id === id)?.title ?? id;
     const items = buildRound({ cards: data.due, questions: data.questions, chapters }).flatMap((r): Item[] => {
       if (r.kind === 'card') {
-        const card = data.gens[r.chapterId]?.flashcards[r.index];
+        const card = data.cardsByKey[r.key];
         const box = data.due.find((d) => d.key === r.key)?.box ?? 1;
-        return card ? [{ kind: 'card', key: r.key, chapterId: r.chapterId, chapterTitle: title(r.chapterId), front: card.front, back: card.back, box }] : [];
+        return card ? [{ kind: 'card', key: r.key, chapterId: r.chapterId, chapterTitle: title(r.chapterId), card, box }] : [];
       }
       const q = data.questions.find((x) => x.key === r.key);
       return q ? [{ kind: 'question', key: r.key, chapterId: r.chapterId, chapterTitle: title(r.chapterId), question: q.question }] : [];
@@ -225,7 +203,7 @@ export function ReviewView({ autostart = false }: { autostart?: boolean }) {
       <div className="page review">
         <header className="page-head">
           <h1>Wiederholung</h1>
-          <p className="lede">Falsch beantwortete Übungen nachlesen, dann Merkkarten und Fehlerkorb wiederholen.</p>
+          <p className="lede">Falsch beantwortete Übungen nachlesen, dann Karteikasten und Fehlerkorb wiederholen.</p>
         </header>
         <FailedExercises />
         <section className="review-round" aria-labelledby="round-h">
@@ -240,7 +218,7 @@ export function ReviewView({ autostart = false }: { autostart?: boolean }) {
             <p className="review-none">Heute ist nichts fällig.</p>
           )}
           <p className="review-explain">
-            Merkkarten eines Kapitels kommen in den Kasten, sobald du das Kapitel öffnest. Falsch beantwortete Quizfragen landen im Fehlerkorb und bleiben dort, bis du sie zweimal hintereinander richtig beantwortest.
+            Die Selbsttest-Fragen der Übungen eines Kapitels kommen in den Karteikasten, sobald du das Kapitel öffnest (Einsendeaufgaben mit dem Kapitel, auf das sie verweisen). Richtig schiebt eine Karte ins nächste Fach, falsch zurück in Fach 1. Falsch beantwortete Quizfragen landen im Fehlerkorb und bleiben dort, bis du sie zweimal hintereinander richtig beantwortest.
           </p>
         </section>
         <LeitnerBoxes data={data} mistakes={mistakeCount} />
@@ -263,7 +241,7 @@ export function ReviewView({ autostart = false }: { autostart?: boolean }) {
             Runde beendet
           </h1>
           <p className="lede" role="status">
-            {cards.length > 0 && `${cards.filter((o) => o.ok).length} von ${cards.length} Karten gewusst. `}
+            {cards.length > 0 && `${cards.filter((o) => o.ok).length} von ${cards.length} Karten richtig. `}
             {qs.length > 0 && `${qs.filter((o) => o.ok).length} von ${qs.length} Fragen richtig. `}
             Im Fehlerkorb {mistakeCount === 1 ? 'liegt 1 Frage' : `liegen ${mistakeCount} Fragen`}.
           </p>
