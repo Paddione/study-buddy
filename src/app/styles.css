@@ -3183,3 +3183,75 @@ textarea:focus-visible {
 .ex-mc-feedback .feedback {
   margin-top: 0.75rem;
 }
+
+/* Selbsttest: Kontext, Zuordnung, Eingabe */
+.ex-mc-context {
+  margin: 0 0 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid var(--signal);
+  background: color-mix(in srgb, var(--signal) 6%, transparent);
+  color: var(--ink-soft);
+}
+.ex-match {
+  display: grid;
+  gap: 0.4rem;
+}
+.ex-match-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 14rem);
+  gap: 0.3rem 0.75rem;
+  align-items: center;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.ex-match-row.right {
+  border-color: var(--pass);
+}
+.ex-match-row.wrong {
+  border-color: var(--fail);
+}
+.ex-match-select {
+  min-height: 2.5rem;
+  font: inherit;
+}
+.ex-match-verdict {
+  grid-column: 1 / -1;
+  font-size: 0.9em;
+}
+.ex-match-row.right .ex-match-verdict {
+  color: var(--pass);
+}
+.ex-match-row.wrong .ex-match-verdict {
+  color: var(--fail);
+}
+.ex-input {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.ex-input-field {
+  min-height: 2.5rem;
+  min-width: 10rem;
+  font: inherit;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.ex-input.right .ex-input-field {
+  border-color: var(--pass);
+}
+.ex-input.wrong .ex-input-field {
+  border-color: var(--fail);
+}
+.ex-input-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--fail);
+}
+@media (max-width: 40rem) {
+  .ex-match-row {
+    grid-template-columns: 1fr;
+  }
+}

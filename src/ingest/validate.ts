@@ -147,6 +147,9 @@ export function validatePackage(dir: string, stage: Stage = 'full'): ValidationR
   return result;
 }
 
+/** Formulierungen, die Inhalte voraussetzen, die in der Übung nicht stehen: dann muss `context` sie mitliefern. */
+const HEFT_REFERENCE = /laut (Musterl|L)ösung|laut Heft|im Heft|\b(der|die) Lösung\b|Fallbeispiel|Abb\.|Abbildung|Schaubild|\bFall \d|Beispiel \d|Tabelle \d|Aufgabe \d/i;
+
 function validateChoices(dir: string, manifest: Manifest, chapters: Chapter[], exercises: Exercise[], result: ValidationResult): void {
   const { errors, warnings } = result;
   const choiceDir = join(dir, 'generated', 'exercises');
@@ -178,6 +181,7 @@ function validateChoices(dir: string, manifest: Manifest, chapters: Chapter[], e
         result.stats.choiceQuestions++;
         if (c.sectionRef && !numbers.has(c.sectionRef)) errors.push(`${f}: ${id}[${i}] verweist auf unbekannten Abschnitt ${c.sectionRef}`);
         if (!ex.solutionHtml && !c.sectionRef) errors.push(`${f}: ${id}[${i}] ohne Musterlösung braucht sectionRef`);
+        if (!c.context && HEFT_REFERENCE.test(c.question)) errors.push(`${f}: ${id}[${i}] verweist auf Heftinhalt („${c.question.match(HEFT_REFERENCE)?.[0]}“) ohne context`);
       });
       const parts = list.map((c) => c.part ?? '');
       if (new Set(parts).size !== parts.length) errors.push(`${f}: ${id} hat doppelte Teilaufgaben`);

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { Exercise, ExerciseChoice } from '../../schema/package';
+import type { Exercise, ExerciseQuestion } from '../../schema/package';
+import { isAnswered, isCorrect, type QuestionAnswer } from '../exercise-answers';
 import { loadExerciseChoices } from '../data';
 import { ExerciseChoices } from './ExerciseChoices';
 import { useApp } from '../state';
@@ -20,8 +21,8 @@ export function ExerciseCard({ exercise, headingLevel = 2 }: { exercise: Exercis
   const [answer, setAnswer] = useState(state?.answer ?? '');
   const [showSolution, setShowSolution] = useState(false);
   const [saved, setSaved] = useState<'idle' | 'saving' | 'saved'>('idle');
-  const [questions, setQuestions] = useState<ExerciseChoice[] | null>(null);
-  const [choices, setChoices] = useState<(number | null)[]>(state?.choices ?? []);
+  const [questions, setQuestions] = useState<ExerciseQuestion[] | null>(null);
+  const [choices, setChoices] = useState<QuestionAnswer[]>(state?.choices ?? []);
   useEffect(() => setAnswer(state?.answer ?? ''), [state?.answer]);
   useEffect(() => setStatus(stored), [stored]);
   useEffect(() => setChoices(state?.choices ?? []), [state?.choices]);
@@ -35,7 +36,7 @@ export function ExerciseCard({ exercise, headingLevel = 2 }: { exercise: Exercis
     };
   }, [pkg, exercise.heftId, exercise.id]);
 
-  const save = (next: Partial<{ status: ExerciseStatus; answer: string; choices: (number | null)[] }>) => {
+  const save = (next: Partial<{ status: ExerciseStatus; answer: string; choices: QuestionAnswer[] }>) => {
     const nextStatus = next.status ?? (status === 'offen' && (next.answer ?? answer).trim() ? 'versucht' : status);
     const nextChoices = next.choices ?? choices;
     setStatus(nextStatus);
@@ -45,13 +46,13 @@ export function ExerciseCard({ exercise, headingLevel = 2 }: { exercise: Exercis
       .then(() => setSaved('saved'));
   };
 
-  /** MC-Antwort: alle Teilfragen richtig → gelöst, sonst mindestens versucht. */
-  const choose = (i: number, option: number | null) => {
+  /** Selbsttest-Antwort: alle Teilfragen richtig → gelöst, sonst mindestens versucht. */
+  const choose = (i: number, value: QuestionAnswer) => {
     if (!questions) return;
-    const next = questions.map((_, k) => (k === i ? option : (choices[k] ?? null)));
+    const next = questions.map((_, k) => (k === i ? value : (choices[k] ?? null)));
     setChoices(next);
-    const allRight = questions.every((q, k) => next[k] === q.correct);
-    const any = next.some((c) => c != null);
+    const allRight = questions.every((q, k) => isCorrect(q, next[k]));
+    const any = questions.some((q, k) => isAnswered(q, next[k]));
     const nextStatus: ExerciseStatus = allRight ? 'geloest' : status === 'geloest' ? 'versucht' : any && status === 'offen' ? 'versucht' : status;
     void save({ status: nextStatus, choices: next });
   };

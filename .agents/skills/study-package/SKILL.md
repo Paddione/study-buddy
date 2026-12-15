@@ -179,28 +179,37 @@ Für jedes Kapitel aus dem Manifest, in Heft- und Kapitelreihenfolge:
    Meldet der Validator `generated/<kapitel-id>.json: …`, die Datei korrigieren, bevor das nächste Kapitel
    beginnt.
 
-## Schritt 5b: Multiple Choice zu den Übungen
+## Schritt 5b: Selbsttest zu den Übungen
 
-Jede Übung (inline, selfcheck und Einsendeaufgabe) bekommt Multiple-Choice-Fragen. Die App zeigt sie über
-dem Freitextfeld und wertet jeden Klick sofort aus. Je Heft eine Datei
+Jede Übung (inline, selfcheck und Einsendeaufgabe) bekommt interaktive Fragen. Die App zeigt sie als
+„Selbsttest“ über dem Freitextfeld und wertet jede Antwort sofort aus. Je Heft eine Datei
 `$DATA/<paket-id>/generated/exercises/<heftId>.json` (Schema `ExerciseChoicesFileSchema`, Beispiel
 `tests/fixtures/generated/exercises/DEMO01.json`):
 
 ```json
-{ "heftId": "<HEFT>", "exercises": { "<übungs-id>": [ { "part": "a", "question": "…", "options": ["…", "…", "…", "…"], "correct": 2, "explanation": "…", "sectionRef": "3.2" } ] } }
+{ "heftId": "<HEFT>", "exercises": { "<übungs-id>": [ { "part": "a", "question": "…", "options": ["…", "…", "…", "…"], "correct": 2, "explanation": "…", "sectionRef": "3.2" },
+  { "type": "match", "part": "b", "question": "…", "options": ["…", "…"], "items": [ { "label": "…", "answer": 1 } ], "explanation": "…" },
+  { "type": "numeric", "part": "c", "context": "…", "question": "…", "answer": 18.88, "tolerance": 0.01, "unit": "%", "explanation": "…" } ] } }
 ```
 
 Übungen lesen: `node -e` über `$DATA/<paket-id>/exercises.json` (`questionHtml`, `solutionHtml`, `chapterId`).
 
 Regeln:
 - Je Teilaufgabe (a, b, c …) eine Frage mit `part`; ohne Teilaufgaben eine Frage mit `part: null`.
-- Genau 4 Optionen, genau eine richtig (`correct` 0–3). Position der richtigen Option über die Fragen streuen.
+- Einfachauswahl: genau 4 Optionen, genau eine richtig (`correct` 0–3). Position der richtigen Option über die Fragen streuen.
 - Die richtige Option folgt aus der Musterlösung. Bei Einsendeaufgaben ohne Musterlösung aus dem Kapitelstoff
   ableiten und `sectionRef` (Abschnitt des Hefts) setzen; der Validator verlangt ihn dort.
 - Distraktoren passen thematisch (Begriffe, Größen, Geräte aus demselben Stoff), sind aber nach Heft eindeutig
   falsch: keine Teilwahrheiten, kein „auch richtig, nur unvollständig“, keine Synonyme der richtigen Option,
   keine „alle/keine der genannten“. Ähnliche Länge und Form wie die richtige Option.
-- Rechenaufgaben: richtiges Ergebnis plus typische Fehlrechnungen als Distraktoren.
+- Form nach Aufgabe wählen (`type`, fehlt = Einfachauswahl):
+  - Zuordnen/Einordnen/Richtig-Falsch-Listen → `"type": "match"` mit `options` (2–10 Kategorien) und
+    `items: [{ "label": "…", "answer": <Kategorie-Index> }]` (2–12). Je Element eine Auswahlliste.
+  - Rechenaufgaben → `"type": "numeric"` mit `answer`, `tolerance` (Rundung, z. B. 0.01) und optional `unit`.
+  - Kurze exakte Antworten (IP-Adresse, Maske) → `"type": "text"` mit `accept` (alle gültigen Schreibweisen).
+- Die Frage muss allein beantwortbar sein. Setzt sie ein Fallbeispiel, eine Abbildung, eine Tabelle oder einen
+  Vorgängerfall voraus, steht der nötige Sachverhalt in eigenen Worten in `context`. Keine Formulierungen wie
+  „laut Lösung“, „im Heft“, „Abb. 3.4“ ohne `context`; der Validator meldet sie als Fehler.
 - `explanation` begründet in eigenen Worten, warum die richtige Option stimmt.
 
 Prüfen: `npm run --silent validate -- --package <paket-id> --count-missing-choices` → `0` (Dauerprüfung

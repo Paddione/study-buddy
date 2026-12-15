@@ -1,3 +1,4 @@
+import type { QuestionAnswer } from './exercise-answers';
 import { openDB, type IDBPDatabase } from 'idb';
 import { applyAnswer, mistakeKey, reviewCard as nextCardState, type CardState, type MistakeState } from '../review/review';
 
@@ -41,8 +42,8 @@ export const STATUS_LABEL: Record<ExerciseStatus, string> = { offen: 'Offen', ve
 export interface ExerciseState {
   status: ExerciseStatus;
   answer: string;
-  /** Gewählte Option je MC-Frage der Übung (Index der Frage → Option), null = noch offen */
-  choices?: (number | null)[];
+  /** Antwort je interaktiver Frage der Übung (Index der Frage → Antwort), null = noch offen; Form siehe `exercise-answers.ts` */
+  choices?: QuestionAnswer[];
   updatedAt: string;
 }
 

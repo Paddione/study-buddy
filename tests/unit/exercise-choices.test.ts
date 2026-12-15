@@ -5,7 +5,8 @@ import { execFileSync } from 'node:child_process';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildPackage } from '../../src/ingest/build.js';
 import { validatePackage } from '../../src/ingest/validate.js';
-import { ExerciseChoiceSchema, ExerciseChoicesFileSchema } from '../../src/schema/package.js';
+import { ExerciseChoiceSchema, ExerciseChoicesFileSchema, ExerciseMatchSchema, ExerciseNumericSchema, type ExerciseQuestion } from '../../src/schema/package.js';
+import { isAnswered, isCorrect, parseNumber } from '../../src/app/exercise-answers.js';
 import demo from '../fixtures/generated/exercises/DEMO01.json';
 
 const SOURCE = new URL('../fixtures/source', import.meta.url).pathname;
@@ -33,8 +34,40 @@ describe('ExerciseChoiceSchema', () => {
     expect(ExerciseChoiceSchema.safeParse({ ...base, options: ['Router', ' router ', 'Hub', 'Repeater'] }).success).toBe(false);
   });
   it('variiert die Position der richtigen Option im Fixture', () => {
-    const positions = new Set(Object.values(demo.exercises).flat().map((c) => c.correct));
+    const positions = new Set(Object.values(demo.exercises).flat().flatMap((c) => ('correct' in c ? [c.correct] : [])));
     expect(positions.size).toBeGreaterThanOrEqual(3);
+  });
+});
+
+const match = { type: 'match' as const, part: null, question: 'Welche Schicht?', options: ['Schicht 2', 'Schicht 3'], items: [{ label: 'Switch', answer: 0 }, { label: 'Router', answer: 1 }], explanation: 'Switch: MAC, Router: IP.' };
+const numeric = { type: 'numeric' as const, part: null, question: 'Wie viele Hosts hat ein /24-Netz?', answer: 254, tolerance: 0, explanation: '2^8 − 2.' };
+
+describe('Zuordnung, Zahl, Text', () => {
+  it('Schema: Zuordnung braucht gültige, eindeutige Kategorien und Elemente', () => {
+    expect(ExerciseMatchSchema.safeParse(match).success).toBe(true);
+    expect(ExerciseMatchSchema.safeParse({ ...match, items: [{ label: 'Switch', answer: 2 }, { label: 'Router', answer: 1 }] }).success).toBe(false);
+    expect(ExerciseMatchSchema.safeParse({ ...match, items: [{ label: 'Switch', answer: 0 }, { label: 'switch', answer: 1 }] }).success).toBe(false);
+    expect(ExerciseNumericSchema.safeParse({ ...numeric, tolerance: -1 }).success).toBe(false);
+  });
+  it('parseNumber liest deutsche und englische Schreibweisen', () => {
+    expect(parseNumber('18,88 %')).toBe(18.88);
+    expect(parseNumber('1.380')).toBe(1380);
+    expect(parseNumber('1.380,5 t')).toBe(1380.5);
+    expect(parseNumber('0.67')).toBe(0.67);
+    expect(parseNumber('-3')).toBe(-3);
+    expect(parseNumber('abc')).toBeNull();
+  });
+  it('isCorrect wertet je Form aus', () => {
+    const qs: ExerciseQuestion[] = [match, numeric, { type: 'text', part: null, question: 'Maske zu /24?', accept: ['255.255.255.0'], explanation: '24 Netzbits.' }, base];
+    expect(isCorrect(qs[0], [0, 1])).toBe(true);
+    expect(isCorrect(qs[0], [1, 1])).toBe(false);
+    expect(isAnswered(qs[0], [0, null])).toBe(false);
+    expect(isCorrect(qs[1], '254')).toBe(true);
+    expect(isCorrect(qs[1], '253')).toBe(false);
+    expect(isCorrect({ ...numeric, answer: 18.88, tolerance: 0.01 }, '18,875')).toBe(true);
+    expect(isCorrect(qs[2], ' 255.255.255.0 ')).toBe(true);
+    expect(isCorrect(qs[3], 0)).toBe(true);
+    expect(isAnswered(qs[3], null)).toBe(false);
   });
 });
 
@@ -61,6 +94,16 @@ describe('validatePackage: Multiple Choice zu Übungen', () => {
       'generated/exercises/DEMO01.json: DEMO01-EA1[0] ohne Musterlösung braucht sectionRef',
       'generated/exercises/DEMO01.json: unbekannte Übung DEMO01-XX9',
     ]);
+  });
+
+  it('verlangt context, wenn die Frage auf Heftinhalt verweist', () => {
+    const f = structuredClone(demo) as { exercises: Record<string, { question: string; context?: string }[]> };
+    f.exercises['DEMO01-IDU12'][0].question = 'Was zeigt Abb. 1.2 zum Router?';
+    writeFileSync(choicesPath, JSON.stringify(f));
+    expect(validatePackage(dir, 'full').errors).toContain('generated/exercises/DEMO01.json: DEMO01-IDU12[0] verweist auf Heftinhalt („Abb.“) ohne context');
+    f.exercises['DEMO01-IDU12'][0].context = 'Abb. 1.2 zeigt einen Router zwischen zwei Netzen.';
+    writeFileSync(choicesPath, JSON.stringify(f));
+    expect(validatePackage(dir, 'full').errors).toEqual([]);
   });
 
   it('zählt ohne Datei alle Übungen als fehlend; CLI gibt die Zahl aus', () => {

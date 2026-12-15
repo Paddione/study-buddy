@@ -200,26 +200,66 @@ export const PASS_THRESHOLD = 0.8;
 
 const normOption = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 
-/** Eine MC-Frage zu einer Übung bzw. Teilaufgabe: genau 4 Optionen, genau eine richtig. */
+/** Gemeinsame Felder aller Übungsfragen. */
+const exerciseQuestionBase = {
+  /** Teilaufgabe, z. B. "a"; null bei Übungen ohne Teilaufgaben */
+  part: z.string().min(1).max(20).nullable(),
+  /** Sachverhalt in eigenen Worten, wenn die Frage Heftinhalte (Fallbeispiel, Abbildung, Vorgängerfall) voraussetzt */
+  context: z.string().min(10).optional(),
+  question: z.string().min(5),
+  explanation: z.string().min(5),
+  /** Abschnitt im Heft; Pflicht bei Übungen ohne Musterlösung */
+  sectionRef: z.string().min(1).optional(),
+};
+
+/** Einfachauswahl: genau 4 Optionen, genau eine richtig. `type` darf fehlen (Altbestand). */
 export const ExerciseChoiceSchema = z
-  .object({
-    /** Teilaufgabe, z. B. "a"; null bei Übungen ohne Teilaufgaben */
-    part: z.string().min(1).max(20).nullable(),
-    question: z.string().min(5),
-    options: z.array(z.string().min(1)).length(4),
-    correct: z.number().int().min(0).max(3),
-    explanation: z.string().min(5),
-    /** Abschnitt im Heft; Pflicht bei Übungen ohne Musterlösung */
-    sectionRef: z.string().min(1).optional(),
-  })
+  .object({ ...exerciseQuestionBase, type: z.literal('choice').optional(), options: z.array(z.string().min(1)).length(4), correct: z.number().int().min(0).max(3) })
   .superRefine((c, ctx) => {
     if (new Set(c.options.map(normOption)).size !== c.options.length) ctx.addIssue({ code: 'custom', path: ['options'], message: 'doppelte Optionen' });
   });
-export type ExerciseChoice = z.infer<typeof ExerciseChoiceSchema>;
 
-/** `generated/exercises/<heftId>.json`: MC-Fragen je Übungs-ID eines Hefts. */
+/** Zuordnung: jedes Element bekommt eine der Kategorien (Kategorien dürfen mehrfach passen). */
+export const ExerciseMatchSchema = z
+  .object({
+    ...exerciseQuestionBase,
+    type: z.literal('match'),
+    options: z.array(z.string().min(1)).min(2).max(10),
+    items: z.array(z.object({ label: z.string().min(1), answer: z.number().int().min(0) })).min(2).max(12),
+  })
+  .superRefine((c, ctx) => {
+    if (new Set(c.options.map(normOption)).size !== c.options.length) ctx.addIssue({ code: 'custom', path: ['options'], message: 'doppelte Kategorien' });
+    if (new Set(c.items.map((i) => normOption(i.label))).size !== c.items.length) ctx.addIssue({ code: 'custom', path: ['items'], message: 'doppelte Elemente' });
+    c.items.forEach((it, i) => it.answer >= c.options.length && ctx.addIssue({ code: 'custom', path: ['items', i, 'answer'], message: 'Kategorie existiert nicht' }));
+  });
+
+/** Zahleneingabe: richtig, wenn |Eingabe − answer| ≤ tolerance. */
+export const ExerciseNumericSchema = z.object({
+  ...exerciseQuestionBase,
+  type: z.literal('numeric'),
+  answer: z.number().finite(),
+  tolerance: z.number().min(0),
+  unit: z.string().min(1).max(20).optional(),
+});
+
+/** Kurze Texteingabe (z. B. IP-Adresse): richtig, wenn sie normalisiert einer der Varianten entspricht. */
+export const ExerciseTextSchema = z.object({
+  ...exerciseQuestionBase,
+  type: z.literal('text'),
+  accept: z.array(z.string().min(1)).min(1).max(10),
+  placeholder: z.string().min(1).max(40).optional(),
+});
+
+export const ExerciseQuestionSchema = z.union([ExerciseMatchSchema, ExerciseNumericSchema, ExerciseTextSchema, ExerciseChoiceSchema]);
+export type ExerciseChoice = z.infer<typeof ExerciseChoiceSchema>;
+export type ExerciseMatch = z.infer<typeof ExerciseMatchSchema>;
+export type ExerciseNumeric = z.infer<typeof ExerciseNumericSchema>;
+export type ExerciseText = z.infer<typeof ExerciseTextSchema>;
+export type ExerciseQuestion = z.infer<typeof ExerciseQuestionSchema>;
+
+/** `generated/exercises/<heftId>.json`: interaktive Fragen je Übungs-ID eines Hefts. */
 export const ExerciseChoicesFileSchema = z.object({
   heftId: z.string().min(1),
-  exercises: z.record(z.string().min(1), z.array(ExerciseChoiceSchema).min(1).max(12)),
+  exercises: z.record(z.string().min(1), z.array(ExerciseQuestionSchema).min(1).max(12)),
 });
 export type ExerciseChoicesFile = z.infer<typeof ExerciseChoicesFileSchema>;
