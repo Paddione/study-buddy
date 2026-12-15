@@ -13,7 +13,7 @@ export interface ImportOk {
 
 export type ImportOutcome = { kind: 'ok'; result: ImportOk } | { kind: 'conflict'; message: string };
 
-export const exportUrl = (id: string) => `/api/packages/${encodeURIComponent(id)}/export`;
+export const exportUrl = (id: string) => `./api/packages/${encodeURIComponent(id)}/export`;
 export const openPackageUrl = (id: string) => `?paket=${encodeURIComponent(id)}#/`;
 
 async function errorText(res: Response): Promise<string> {
@@ -27,14 +27,14 @@ async function errorText(res: Response): Promise<string> {
 }
 
 export async function fetchPackages(): Promise<PackagesInfo> {
-  const res = await fetch('/api/packages');
+  const res = await fetch('./api/packages');
   if (!res.ok) throw new Error(await errorText(res));
   return (await res.json()) as PackagesInfo;
 }
 
 /** Lädt eine `.studybuddy.zip` hoch. 409 (Paket vorhanden) wird als `conflict` gemeldet, nicht geworfen. */
 export async function uploadPackage(file: Blob, replace = false): Promise<ImportOutcome> {
-  const res = await fetch(`/api/packages/import${replace ? '?replace=1' : ''}`, { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: file });
+  const res = await fetch(`./api/packages/import${replace ? '?replace=1' : ''}`, { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: file });
   if (res.status === 409) return { kind: 'conflict', message: await errorText(res) };
   if (!res.ok) throw new Error(await errorText(res));
   return { kind: 'ok', result: (await res.json()) as ImportOk };

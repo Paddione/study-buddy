@@ -5,7 +5,7 @@ export interface PackageIndex {
 }
 
 async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(`/data/${path}`);
+  const res = await fetch(`./data/${path}`);
   if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
   return (await res.json()) as T;
 }
@@ -23,7 +23,7 @@ export function loadGenerated(pkg: string, id: string): Promise<GeneratedChapter
   let p = generatedCache.get(k);
   if (!p) {
     p = (async () => {
-      const res = await fetch(`/data/${pkg}/generated/${id}.json`);
+      const res = await fetch(`./data/${pkg}/generated/${id}.json`);
       if (res.status === 404) return null;
       if (!res.ok) throw new Error(`generated/${id}: HTTP ${res.status}`);
       return (await res.json()) as GeneratedChapter;
@@ -36,7 +36,7 @@ export function loadGenerated(pkg: string, id: string): Promise<GeneratedChapter
 
 /** Bildpfade im Kapitel-HTML relativ zum Paket auflösen. */
 export function assetUrl(pkg: string, src: string): string {
-  return `/data/${pkg}/${src}`;
+  return `./data/${pkg}/${src}`;
 }
 
 export function rewriteImages(pkg: string, html: string): string {

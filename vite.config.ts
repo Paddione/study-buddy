@@ -74,6 +74,8 @@ function studyData(): Plugin {
 }
 
 export default defineConfig({
+  // Relative Asset-Pfade, damit derselbe Build lokal unter / und eingebettet unter /api/study-buddy/ läuft
+  base: './',
   // Langpfad statt Windows-Kurzpfad, sonst findet Vite seinen Client nicht (404 auf /@vite/client)
   root: nativeProjectRoot(process.cwd()),
   plugins: [react(), studyData()],

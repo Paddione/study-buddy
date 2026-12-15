@@ -41,7 +41,7 @@ export function useBackupStatus(): BackupStatus {
   );
 }
 
-const url = (pkg: string) => `/api/progress/${encodeURIComponent(pkg)}`;
+const url = (pkg: string) => `./api/progress/${encodeURIComponent(pkg)}`;
 const syncKey = (pkg: string) => `study-buddy:sync:${pkg}`;
 
 /** Einträge, die nur Navigation festhalten, machen einen Browser nicht „nicht leer“. */
