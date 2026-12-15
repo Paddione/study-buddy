@@ -195,3 +195,31 @@ export const GeneratedChapterSchema = z
 export type GeneratedChapter = z.infer<typeof GeneratedChapterSchema>;
 
 export const PASS_THRESHOLD = 0.8;
+
+/* ---------- Vom Agenten generierte Multiple-Choice-Fragen zu Übungen ---------- */
+
+const normOption = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
+
+/** Eine MC-Frage zu einer Übung bzw. Teilaufgabe: genau 4 Optionen, genau eine richtig. */
+export const ExerciseChoiceSchema = z
+  .object({
+    /** Teilaufgabe, z. B. "a"; null bei Übungen ohne Teilaufgaben */
+    part: z.string().min(1).max(20).nullable(),
+    question: z.string().min(5),
+    options: z.array(z.string().min(1)).length(4),
+    correct: z.number().int().min(0).max(3),
+    explanation: z.string().min(5),
+    /** Abschnitt im Heft; Pflicht bei Übungen ohne Musterlösung */
+    sectionRef: z.string().min(1).optional(),
+  })
+  .superRefine((c, ctx) => {
+    if (new Set(c.options.map(normOption)).size !== c.options.length) ctx.addIssue({ code: 'custom', path: ['options'], message: 'doppelte Optionen' });
+  });
+export type ExerciseChoice = z.infer<typeof ExerciseChoiceSchema>;
+
+/** `generated/exercises/<heftId>.json`: MC-Fragen je Übungs-ID eines Hefts. */
+export const ExerciseChoicesFileSchema = z.object({
+  heftId: z.string().min(1),
+  exercises: z.record(z.string().min(1), z.array(ExerciseChoiceSchema).min(1).max(12)),
+});
+export type ExerciseChoicesFile = z.infer<typeof ExerciseChoicesFileSchema>;

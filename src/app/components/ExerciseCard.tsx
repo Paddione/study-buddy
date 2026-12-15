@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { Exercise } from '../../schema/package';
+import type { Exercise, ExerciseChoice } from '../../schema/package';
+import { loadExerciseChoices } from '../data';
+import { ExerciseChoices } from './ExerciseChoices';
 import { useApp } from '../state';
 import { store, STATUS_LABEL, type ExerciseStatus } from '../store';
 import { Html } from './Html';
@@ -18,16 +20,40 @@ export function ExerciseCard({ exercise, headingLevel = 2 }: { exercise: Exercis
   const [answer, setAnswer] = useState(state?.answer ?? '');
   const [showSolution, setShowSolution] = useState(false);
   const [saved, setSaved] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [questions, setQuestions] = useState<ExerciseChoice[] | null>(null);
+  const [choices, setChoices] = useState<(number | null)[]>(state?.choices ?? []);
   useEffect(() => setAnswer(state?.answer ?? ''), [state?.answer]);
   useEffect(() => setStatus(stored), [stored]);
+  useEffect(() => setChoices(state?.choices ?? []), [state?.choices]);
+  useEffect(() => {
+    let live = true;
+    loadExerciseChoices(pkg, exercise.heftId)
+      .then((f) => live && setQuestions(f?.exercises[exercise.id] ?? null))
+      .catch(() => live && setQuestions(null));
+    return () => {
+      live = false;
+    };
+  }, [pkg, exercise.heftId, exercise.id]);
 
-  const save = (next: Partial<{ status: ExerciseStatus; answer: string }>) => {
+  const save = (next: Partial<{ status: ExerciseStatus; answer: string; choices: (number | null)[] }>) => {
     const nextStatus = next.status ?? (status === 'offen' && (next.answer ?? answer).trim() ? 'versucht' : status);
+    const nextChoices = next.choices ?? choices;
     setStatus(nextStatus);
     setSaved('saving');
     return store
-      .setExercise(pkg, exercise.id, { status: nextStatus, answer: next.answer ?? answer, updatedAt: new Date().toISOString() })
+      .setExercise(pkg, exercise.id, { status: nextStatus, answer: next.answer ?? answer, ...(nextChoices.length ? { choices: nextChoices } : {}), updatedAt: new Date().toISOString() })
       .then(() => setSaved('saved'));
+  };
+
+  /** MC-Antwort: alle Teilfragen richtig → gelöst, sonst mindestens versucht. */
+  const choose = (i: number, option: number | null) => {
+    if (!questions) return;
+    const next = questions.map((_, k) => (k === i ? option : (choices[k] ?? null)));
+    setChoices(next);
+    const allRight = questions.every((q, k) => next[k] === q.correct);
+    const any = next.some((c) => c != null);
+    const nextStatus: ExerciseStatus = allRight ? 'geloest' : status === 'geloest' ? 'versucht' : any && status === 'offen' ? 'versucht' : status;
+    void save({ status: nextStatus, choices: next });
   };
 
   const H = `h${headingLevel}` as 'h2' | 'h3';
@@ -47,6 +73,7 @@ export function ExerciseCard({ exercise, headingLevel = 2 }: { exercise: Exercis
       )}
       <ReadAloud slotKey={exerciseQuestionKey(exercise.id)} text={htmlToSpeechText(exercise.questionHtml)} label={exercise.label} />
       <Html pkg={pkg} html={exercise.questionHtml} className="exercise-question" />
+      {questions && <ExerciseChoices questions={questions} selected={choices} onSelect={choose} />}
       <label className="field-label" htmlFor={answerId}>
         Deine Antwort
       </label>

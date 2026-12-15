@@ -41,6 +41,8 @@ export const STATUS_LABEL: Record<ExerciseStatus, string> = { offen: 'Offen', ve
 export interface ExerciseState {
   status: ExerciseStatus;
   answer: string;
+  /** Gewählte Option je MC-Frage der Übung (Index der Frage → Option), null = noch offen */
+  choices?: (number | null)[];
   updatedAt: string;
 }
 

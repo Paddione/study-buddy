@@ -3097,3 +3097,89 @@ textarea:focus-visible {
 .studytext-section > .text-heading {
   margin-bottom: 0.35rem;
 }
+
+/* Multiple Choice in Übungen: sofortige Auswertung pro Klick */
+.ex-mc {
+  margin: 1rem 0 1.25rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+}
+
+.ex-mc-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 0.5rem;
+  font-weight: 700;
+}
+
+.ex-mc-score {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.ex-mc-item + .ex-mc-item {
+  margin-top: 1.25rem;
+}
+
+.ex-mc-question {
+  margin: 0 0 0.5rem;
+}
+
+.ex-mc-part {
+  font-weight: 700;
+}
+
+.ex-mc-options {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ex-mc-option {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  width: 100%;
+  padding: 0.65rem 0.9rem;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ex-mc-option:hover:not([aria-disabled='true']),
+.ex-mc-option:focus-visible {
+  border-color: var(--signal);
+}
+
+.ex-mc-option[aria-disabled='true'] {
+  cursor: default;
+}
+
+.ex-mc-letter {
+  flex: none;
+  min-width: 1.4rem;
+  font-weight: 700;
+}
+
+.ex-mc-option.right {
+  border-color: var(--pass);
+  background: var(--pass-soft);
+}
+
+.ex-mc-option.wrong {
+  border-color: var(--fail);
+  background: var(--fail-soft);
+}
+
+.ex-mc-option.muted {
+  color: var(--ink-soft);
+}
+
+.ex-mc-feedback .feedback {
+  margin-top: 0.75rem;
+}

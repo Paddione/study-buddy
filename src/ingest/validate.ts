@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Chapter, Exercise, Manifest } from '../schema/package.js';
-import { ChapterSchema, ExerciseSchema, GeneratedChapterSchema, ManifestSchema, isInteractiveVisual } from '../schema/package.js';
+import { ChapterSchema, ExerciseChoicesFileSchema, ExerciseSchema, GeneratedChapterSchema, ManifestSchema, isInteractiveVisual } from '../schema/package.js';
 
 export interface ValidationResult {
   errors: string[];
@@ -13,6 +13,9 @@ export interface ValidationResult {
     generated: number;
     /** Kapitel ohne interaktives Visual (sequence/reveal), fehlende generierte Inhalte eingeschlossen */
     missingInteractive: number;
+    /** Übungen ohne Multiple-Choice-Fragen (generated/exercises/<heftId>.json) */
+    missingChoices: number;
+    choiceQuestions: number;
     audioCount: number;
     coreTopics: string[];
     aids: string[];
@@ -32,7 +35,7 @@ function zodMsg(e: { issues: { path: PropertyKey[]; message: string }[] }): stri
 export function validatePackage(dir: string, stage: Stage = 'full'): ValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
-  const result: ValidationResult = { errors, warnings, stats: { hefte: [], chapters: 0, exercises: 0, generated: 0, missingInteractive: 0, audioCount: 0, coreTopics: [], aids: [] } };
+  const result: ValidationResult = { errors, warnings, stats: { hefte: [], chapters: 0, exercises: 0, generated: 0, missingInteractive: 0, missingChoices: 0, choiceQuestions: 0, audioCount: 0, coreTopics: [], aids: [] } };
   const manifestPath = join(dir, 'manifest.json');
   if (!existsSync(manifestPath)) {
     errors.push(`manifest.json fehlt in ${dir}`);
@@ -129,6 +132,8 @@ export function validatePackage(dir: string, stage: Stage = 'full'): ValidationR
     result.stats.generated++;
   }
 
+  validateChoices(dir, manifest, chapters, exercises, result);
+
   if (manifest.audio) {
     for (const [slot, rel] of Object.entries(manifest.audio)) {
       const full = join(dir, rel);
@@ -142,13 +147,54 @@ export function validatePackage(dir: string, stage: Stage = 'full'): ValidationR
   return result;
 }
 
+function validateChoices(dir: string, manifest: Manifest, chapters: Chapter[], exercises: Exercise[], result: ValidationResult): void {
+  const { errors, warnings } = result;
+  const choiceDir = join(dir, 'generated', 'exercises');
+  for (const heft of manifest.hefte) {
+    const own = exercises.filter((e) => e.heftId === heft.id);
+    const f = `generated/exercises/${heft.id}.json`;
+    const path = join(choiceDir, `${heft.id}.json`);
+    if (!existsSync(path)) {
+      result.stats.missingChoices += own.length;
+      if (own.length) warnings.push(`${heft.id}: keine Multiple-Choice-Fragen zu Übungen (${f})`);
+      continue;
+    }
+    const parsed = ExerciseChoicesFileSchema.safeParse(readJson(path));
+    if (!parsed.success) {
+      errors.push(`${f}: ${zodMsg(parsed.error)}`);
+      result.stats.missingChoices += own.length;
+      continue;
+    }
+    if (parsed.data.heftId !== heft.id) errors.push(`${f}: heftId ${parsed.data.heftId} passt nicht`);
+    const ownById = new Map(own.map((e) => [e.id, e]));
+    const numbers = new Set(chapters.filter((c) => c.heftId === heft.id).flatMap((c) => [String(c.number), ...c.sections.map((s) => s.number).filter(Boolean)]));
+    for (const [id, list] of Object.entries(parsed.data.exercises)) {
+      const ex = ownById.get(id);
+      if (!ex) {
+        errors.push(`${f}: unbekannte Übung ${id}`);
+        continue;
+      }
+      list.forEach((c, i) => {
+        result.stats.choiceQuestions++;
+        if (c.sectionRef && !numbers.has(c.sectionRef)) errors.push(`${f}: ${id}[${i}] verweist auf unbekannten Abschnitt ${c.sectionRef}`);
+        if (!ex.solutionHtml && !c.sectionRef) errors.push(`${f}: ${id}[${i}] ohne Musterlösung braucht sectionRef`);
+      });
+      const parts = list.map((c) => c.part ?? '');
+      if (new Set(parts).size !== parts.length) errors.push(`${f}: ${id} hat doppelte Teilaufgaben`);
+    }
+    const missing = own.filter((e) => !parsed.data.exercises[e.id]);
+    result.stats.missingChoices += missing.length;
+    if (missing.length) warnings.push(`${heft.id}: ${missing.length} Übungen ohne Multiple-Choice (${missing.slice(0, 3).map((e) => e.label).join(', ')})`);
+  }
+}
+
 export function formatReport(r: ValidationResult): string {
   const lines = ['Heft    Format  Kapitel  Aufgaben  mit Lösung  Quelle  Bilder'];
   for (const h of r.stats.hefte) {
     lines.push(`${h.id.padEnd(8)}${h.format.padEnd(8)}${String(h.chapters).padStart(7)}${String(h.exercises).padStart(10)}${String(h.withSolution).padStart(12)}${String(h.sourceExerciseCount).padStart(8)}${String(h.images).padStart(8)}`);
   }
   lines.push(
-    `Kapitel gesamt: ${r.stats.chapters}, Aufgaben gesamt: ${r.stats.exercises}, generiert: ${r.stats.generated}/${r.stats.chapters}, interaktiv: ${r.stats.chapters - r.stats.missingInteractive}/${r.stats.chapters}${r.stats.audioCount ? `, Audio: ${r.stats.audioCount}` : ''}`,
+    `Kapitel gesamt: ${r.stats.chapters}, Aufgaben gesamt: ${r.stats.exercises}, generiert: ${r.stats.generated}/${r.stats.chapters}, interaktiv: ${r.stats.chapters - r.stats.missingInteractive}/${r.stats.chapters}, Übungen mit MC: ${r.stats.exercises - r.stats.missingChoices}/${r.stats.exercises} (${r.stats.choiceQuestions} Fragen)${r.stats.audioCount ? `, Audio: ${r.stats.audioCount}` : ''}`,
   );
   lines.push(`Kernthemen: ${r.stats.coreTopics.join(' | ') || '–'}`);
   lines.push(`Hilfsmittel: ${r.stats.aids.join(' | ') || '–'}`);

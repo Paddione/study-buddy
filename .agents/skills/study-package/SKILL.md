@@ -179,6 +179,33 @@ Für jedes Kapitel aus dem Manifest, in Heft- und Kapitelreihenfolge:
    Meldet der Validator `generated/<kapitel-id>.json: …`, die Datei korrigieren, bevor das nächste Kapitel
    beginnt.
 
+## Schritt 5b: Multiple Choice zu den Übungen
+
+Jede Übung (inline, selfcheck und Einsendeaufgabe) bekommt Multiple-Choice-Fragen. Die App zeigt sie über
+dem Freitextfeld und wertet jeden Klick sofort aus. Je Heft eine Datei
+`$DATA/<paket-id>/generated/exercises/<heftId>.json` (Schema `ExerciseChoicesFileSchema`, Beispiel
+`tests/fixtures/generated/exercises/DEMO01.json`):
+
+```json
+{ "heftId": "<HEFT>", "exercises": { "<übungs-id>": [ { "part": "a", "question": "…", "options": ["…", "…", "…", "…"], "correct": 2, "explanation": "…", "sectionRef": "3.2" } ] } }
+```
+
+Übungen lesen: `node -e` über `$DATA/<paket-id>/exercises.json` (`questionHtml`, `solutionHtml`, `chapterId`).
+
+Regeln:
+- Je Teilaufgabe (a, b, c …) eine Frage mit `part`; ohne Teilaufgaben eine Frage mit `part: null`.
+- Genau 4 Optionen, genau eine richtig (`correct` 0–3). Position der richtigen Option über die Fragen streuen.
+- Die richtige Option folgt aus der Musterlösung. Bei Einsendeaufgaben ohne Musterlösung aus dem Kapitelstoff
+  ableiten und `sectionRef` (Abschnitt des Hefts) setzen; der Validator verlangt ihn dort.
+- Distraktoren passen thematisch (Begriffe, Größen, Geräte aus demselben Stoff), sind aber nach Heft eindeutig
+  falsch: keine Teilwahrheiten, kein „auch richtig, nur unvollständig“, keine Synonyme der richtigen Option,
+  keine „alle/keine der genannten“. Ähnliche Länge und Form wie die richtige Option.
+- Rechenaufgaben: richtiges Ergebnis plus typische Fehlrechnungen als Distraktoren.
+- `explanation` begründet in eigenen Worten, warum die richtige Option stimmt.
+
+Prüfen: `npm run --silent validate -- --package <paket-id> --count-missing-choices` → `0` (Dauerprüfung
+`G-STUDY03`).
+
 ## Schritt 6: Abdeckung prüfen (und optional vertonen)
 
 ```bash

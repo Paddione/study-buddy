@@ -1,0 +1,68 @@
+{
+  "heftId": "DEMO01",
+  "exercises": {
+    "DEMO01-IDU11": [
+      {
+        "part": "a",
+        "question": "Welches Gerät liest Rahmen?",
+        "options": ["Der Router", "Der Switch", "Der DNS-Server", "Die Firewall auf Anwendungsebene"],
+        "correct": 1,
+        "explanation": "Der Switch arbeitet mit Rahmen und MAC-Adressen im lokalen Segment."
+      },
+      {
+        "part": "b",
+        "question": "Welches Gerät liest Pakete?",
+        "options": ["Der Hub", "Der Switch", "Der Repeater", "Der Router"],
+        "correct": 3,
+        "explanation": "Der Router wertet Paketköpfe mit IP-Adressen aus und wählt den Weg."
+      }
+    ],
+    "DEMO01-IDU12": [
+      {
+        "part": null,
+        "question": "Warum leitet ein Router keine Broadcasts weiter?",
+        "options": ["Weil er Broadcast-Domänen trennt", "Weil Broadcasts verschlüsselt sind", "Weil Broadcasts keine MAC-Adresse haben", "Weil er nur Rahmen weiterleitet"],
+        "correct": 0,
+        "explanation": "Ein Router begrenzt die Broadcast-Domäne; Broadcasts bleiben im lokalen Netz."
+      }
+    ],
+    "DEMO01-IDS11": [
+      {
+        "part": null,
+        "question": "Welche beiden Felder stehen in einem Paketkopf?",
+        "options": ["Portnummer und Prüfsumme des Rahmens", "MAC-Quelle und MAC-Ziel", "Quelladresse und Zieladresse", "Benutzername und Passwort"],
+        "correct": 2,
+        "explanation": "Der Paketkopf trägt Quell- und Zieladresse, damit Router den Weg wählen können."
+      }
+    ],
+    "DEMO01-IDS21": [
+      {
+        "part": null,
+        "question": "Was passiert mit Verkehr, auf den keine Regel passt?",
+        "options": ["Er wird immer erlaubt", "Er wird durch die Standardregel verworfen", "Er wird an den Router zurückgeschickt", "Er wird zwischengespeichert, bis eine Regel passt"],
+        "correct": 1,
+        "explanation": "Passt keine Regel, greift die Standardregel am Ende der Liste und verwirft den Verkehr."
+      }
+    ],
+    "DEMO01-EA1": [
+      {
+        "part": null,
+        "question": "Welche Zone trennt das interne Netz vom Internet und nimmt öffentlich erreichbare Server auf?",
+        "options": ["Die DMZ", "Das interne LAN", "Die Broadcast-Domäne", "Das Management-VLAN der Drucker"],
+        "correct": 0,
+        "explanation": "Öffentlich erreichbare Dienste stehen in einer eigenen Zone zwischen Internet und internem Netz.",
+        "sectionRef": "2.1"
+      }
+    ],
+    "DEMO01-EA2": [
+      {
+        "part": null,
+        "question": "Wo steht der Paketfilter, damit er allen Verkehr zwischen den Zonen prüft?",
+        "options": ["Hinter dem Switch im internen Netz", "Auf jedem einzelnen Laptop", "An der Grenze zwischen den Zonen", "Im DNS-Server"],
+        "correct": 2,
+        "explanation": "Nur an der Zonengrenze läuft jeder Verkehr zwischen den Zonen über den Filter.",
+        "sectionRef": "2.1"
+      }
+    ]
+  }
+}

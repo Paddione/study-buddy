@@ -1,4 +1,4 @@
-import type { Chapter, Exercise, GeneratedChapter, Manifest } from '../schema/package';
+import type { Chapter, Exercise, ExerciseChoicesFile, GeneratedChapter, Manifest } from '../schema/package';
 
 export interface PackageIndex {
   packages: { id: string; title: string; chapters: number }[];
@@ -30,6 +30,25 @@ export function loadGenerated(pkg: string, id: string): Promise<GeneratedChapter
     })();
     generatedCache.set(k, p);
     p.catch(() => generatedCache.delete(k));
+  }
+  return p;
+}
+
+const choicesCache = new Map<string, Promise<ExerciseChoicesFile | null>>();
+
+/** Multiple-Choice-Fragen zu den Übungen eines Hefts; fehlt die Datei, gibt es keine. */
+export function loadExerciseChoices(pkg: string, heftId: string): Promise<ExerciseChoicesFile | null> {
+  const k = `${pkg}/${heftId}`;
+  let p = choicesCache.get(k);
+  if (!p) {
+    p = (async () => {
+      const res = await fetch(`./data/${pkg}/generated/exercises/${heftId}.json`);
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`generated/exercises/${heftId}: HTTP ${res.status}`);
+      return (await res.json()) as ExerciseChoicesFile;
+    })();
+    choicesCache.set(k, p);
+    p.catch(() => choicesCache.delete(k));
   }
   return p;
 }
