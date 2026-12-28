@@ -111,5 +111,5 @@ describe('validatePackage: Multiple Choice zu Übungen', () => {
     expect(validatePackage(dir, 'full').stats.missingChoices).toBe(6);
     const outText = execFileSync('npx', ['tsx', 'src/cli/validate.ts', '--package', 'demo', '--data', out, '--count-missing-choices'], { encoding: 'utf8' });
     expect(outText.trim()).toBe('6');
-  });
+  }, 30_000); // npx/tsx-Kaltstart sprengt unter Host-Last das 5s-Default-Timeout
 });
