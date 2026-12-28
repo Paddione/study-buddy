@@ -1,6 +1,6 @@
 # Progress: study-buddy-gamification
 
-Prozent: 88 %
+Prozent: 89 %
 
 ## Erledigt
 - 2026-12-28: Goal angelegt (Fragerunde Eigner: Umfang Kern-Loop+Extras, Ton lebhaft-aber-ruhig ohne Sound, Modus anlegen+planen+umsetzen); alle 9 Repo-Goals bei 100 %, keine Locks, Worktree `feat/study-buddy-gamification` angelegt.
@@ -13,6 +13,9 @@ Prozent: 88 %
 
 - 2026-12-28: Nachtrag (Eigner): Kriterium 8 + Entscheidung D9 ergänzt (Bonus-XP und Stufen über dem Tagesziel); Prozent neu gerechnet: 6/8 belegte Kriterien = 75 %.
 - 2026-12-28: Kriterium 8 — Beleg: `npx vitest run tests/unit/gamification.test.ts` → 13/13 grün (Bonus-Staffel: Tag 150 XP → +25, Tag 260 XP → +50, kumulativ 75, Schwellen 149/150/199/200, Badges `extra-meile`/`unaufhaltsam` einzeln, persistente Quiz-XP bleiben Bestwert 130); `npx playwright test tests/e2e/gamify.spec.ts` desktop + mobil grün inkl. Übererfüllung: nach Review 160 XP heute → Hero „Extra-Meile!“, HUD-Suffix, Gesamt-XP 170 (130 Quiz + 15 Übung + 25 Bonus), Badge-Zähler 4 von 13; `npm run verify` durchgelaufen (Unit + 52/52 Playwright), Landung + Board-Sync wie Kriterium 6.
+
+- 2026-12-28: Nachtrag (Eigner): Kriterium 9 + Entscheidung D10 ergänzt (Zeitplan voraus/zurück zur Klausur); Prozent neu gerechnet: 7/9 belegte Kriterien = 78 %.
+- 2026-12-28: Kriterium 9 — Beleg: `npx vitest run tests/unit/pacing.test.ts` → 7/7 grün (kein Datum, Klausur heute/vorbei, vorauseilend +14 Tage, zurück −7 Tage, Band ±2 Tage, Klemmung); `npx playwright test tests/e2e/pacing.spec.ts` desktop + mobil grün: ohne Datum „Kein Klausurdatum“ in HUD und Hero, nach bestandenem Kapitel „voraus“, Aktivität vor 7 Tagen bei 0 % Stoff „hinter dem Plan“ (Uhr-Trick); `npm run verify` Exit 0 (126 Vitest, 58/58 Playwright), Landung per `land` (ff) + Board-Sync wie Kriterium 6.
 
 ## Nächste Schritte
 - Eigner-Abnahme (Kriterium 7): Screenshots/Video aus Kriterium 5 beurteilen („fühlt sich wie ein Spiel an“), Freigabe oder Änderungswünsche im Chat; danach PROGRESS auf 100 % setzen.
