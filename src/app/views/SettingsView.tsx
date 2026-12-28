@@ -8,6 +8,7 @@ import { useApp } from '../state';
 import { store } from '../store';
 import { PlanSettingsForm } from './PlanView';
 import { DAILY_GOAL_OPTIONS } from '../gamification';
+import { normalizeThemeMode, useTheme, type ThemeMode } from '../theme';
 
 const fmt = (n: number) => n.toLocaleString('de-DE');
 
@@ -121,6 +122,49 @@ function DailyGoalSettings() {
   );
 }
 
+/** Darstellung: Automatisch folgt dem System, Hell/Dunkel sind feste Wahlen (geräteweit). */
+function ThemeSettings() {
+  const { mode, applied, setMode } = useTheme();
+  const [value, setValue] = useState<ThemeMode>(mode);
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'warn'; text: string } | null>(null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setMode(normalizeThemeMode(value));
+    setMsg({ kind: 'ok', text: 'Design gespeichert.' });
+  };
+
+  return (
+    <section aria-labelledby="theme-h">
+      <h2 id="theme-h">Darstellung</h2>
+      <p>
+        Aktuell aktiv: <span data-testid="theme-applied">{applied === 'dark' ? 'Dunkel' : 'Hell'}</span>. Automatisch folgt der Hell/Dunkel-Einstellung
+        deines Geräts; die Wahl gilt in diesem Browser für alle Lernpakete.
+      </p>
+      <form className="plan-form" onSubmit={submit} aria-label="Design einstellen">
+        <div className="field">
+          <label htmlFor="theme-mode">Design</label>
+          <select id="theme-mode" value={value} onChange={(e) => setValue(normalizeThemeMode(e.target.value))} required>
+            <option value="auto">Automatisch (System)</option>
+            <option value="light">Hell</option>
+            <option value="dark">Dunkel</option>
+          </select>
+        </div>
+        <div className="form-actions">
+          <button className="btn btn-primary" type="submit">
+            Design speichern
+          </button>
+        </div>
+      </form>
+      {msg && (
+        <p className={`notice ${msg.kind === 'warn' ? 'notice-warn' : 'notice-ok'}`} role="status">
+          {msg.text}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function SettingsView() {
   const { pkg, manifest } = useApp();
   const backup = useBackupStatus();
@@ -161,6 +205,7 @@ export function SettingsView() {
       </section>
       <TempoSettings />
       <DailyGoalSettings />
+      <ThemeSettings />
       <section aria-labelledby="backup-h">
         <h2 id="backup-h">Fortschritt sichern</h2>
         <p>

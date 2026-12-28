@@ -2,7 +2,11 @@
 :root {
   --paper: #eef1f4;
   --surface: #f8f9fb;
+  /* Erhabene Karten/Flächen (Quiz, Übungen, Formulare): im Hellen Weiß, im Dunkeln aufgehellte Fläche. */
+  --raised: #ffffff;
   --ink: #1b2430;
+  /* Füll-Tinte für dunkle Chips/Panels mit hellem Text — bleibt in beiden Themes dunkel (nur heller). */
+  --ink-fill: #1b2430;
   --ink-soft: #4a5868;
   --line: #c5cdd6;
   --signal: #2457d6;
@@ -31,6 +35,28 @@
   --motion-celebrate: 900ms;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* Dunkelmodus: zweiter Satz derselben Tokens, gleiche Semantik. Signal wird als Text heller;
+   Weiß-auf-Fill-Stellen bekommen unten eigene dunkle Stufen. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #11161e;
+  --surface: #1a212c;
+  --raised: #1e2632;
+  --ink: #e9eef5;
+  --ink-fill: #232f3f;
+  --ink-soft: #aeb9c8;
+  --line: #333e4f;
+  --signal: #648ef0;
+  --signal-soft: #1e2c47;
+  --pass: #4cc38a;
+  --pass-soft: #143327;
+  --caution: #e8b64c;
+  --caution-line: #d9a441;
+  --caution-soft: #372b10;
+  --fail: #ff8a80;
+  --fail-soft: #3d1714;
 }
 
 *,
@@ -107,7 +133,7 @@ pre {
   position: absolute;
   left: -999px;
   top: 0;
-  background: var(--ink);
+  background: var(--ink-fill);
   color: #fff;
   padding: 0.5rem 1rem;
   z-index: 10;
@@ -175,7 +201,7 @@ pre {
 }
 
 .nav a[aria-current='page'] {
-  background: var(--ink);
+  background: var(--ink-fill);
   color: #fff;
 }
 
@@ -333,7 +359,7 @@ select,
 textarea {
   font: inherit;
   color: var(--ink);
-  background: #fff;
+  background: var(--raised);
   border: 2px solid var(--line);
   border-radius: var(--radius-s);
   padding: 0.5rem 0.65rem;
@@ -398,7 +424,7 @@ textarea:focus-visible {
 .route {
   margin: 0 0 2.5rem;
   padding: 1.5rem 1.25rem 1.25rem;
-  background: var(--ink);
+  background: var(--ink-fill);
   color: #e6ebf1;
   border-radius: var(--radius-m);
   overflow-x: auto;
@@ -473,7 +499,7 @@ textarea:focus-visible {
   height: 2.2rem;
   border-radius: 50%;
   border: 3px solid #6b7b8e;
-  background: var(--ink);
+  background: var(--ink-fill);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -729,7 +755,7 @@ textarea:focus-visible {
 }
 
 .weekdays input:checked + span {
-  background: var(--ink);
+  background: var(--ink-fill);
   border-color: var(--ink);
   color: #fff;
 }
@@ -844,7 +870,7 @@ textarea:focus-visible {
 }
 
 .tabs button[aria-selected='true'] {
-  background: var(--ink);
+  background: var(--ink-fill);
   color: #fff;
 }
 
@@ -907,7 +933,7 @@ textarea:focus-visible {
 .visual {
   margin: 1.5rem 0;
   padding: 1rem;
-  background: #fff;
+  background: var(--raised);
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
 }
@@ -1003,7 +1029,7 @@ textarea:focus-visible {
 .text-code pre {
   overflow-x: auto;
   padding: 0.75rem;
-  background: var(--ink);
+  background: var(--ink-fill);
   color: #e6ebf1;
   border-radius: var(--radius-s);
 }
@@ -1016,7 +1042,7 @@ textarea:focus-visible {
 .studytext img {
   max-width: 100%;
   height: auto;
-  background: #fff;
+  background: var(--raised);
 }
 
 .text-figure figcaption {
@@ -1107,7 +1133,7 @@ textarea:focus-visible {
   align-content: center;
   gap: 0.75rem;
   padding: 1.5rem;
-  background: #fff;
+  background: var(--raised);
   border: 2px solid var(--ink);
   border-radius: var(--radius-m);
   box-shadow: 6px 6px 0 var(--signal-soft);
@@ -1118,7 +1144,7 @@ textarea:focus-visible {
 
 .flash-back {
   transform: rotateY(180deg);
-  background: var(--ink);
+  background: var(--ink-fill);
   color: #fff;
   box-shadow: -6px 6px 0 var(--pass-soft);
 }
@@ -1151,7 +1177,7 @@ textarea:focus-visible {
 .exercise {
   margin: 1.5rem 0;
   padding: 1rem 1.25rem 1.25rem;
-  background: #fff;
+  background: var(--raised);
   border: 1px solid var(--line);
   border-left: 5px solid var(--line);
   border-radius: var(--radius-s);
@@ -1261,7 +1287,7 @@ textarea:focus-visible {
   margin-left: -2px;
   font-weight: 700;
   cursor: pointer;
-  background: #fff;
+  background: var(--raised);
 }
 
 .status-option:first-of-type span {
@@ -1343,7 +1369,7 @@ textarea:focus-visible {
 }
 
 .exercise-row:hover {
-  background: #fff;
+  background: var(--raised);
 }
 
 .row-geloest {
@@ -1397,7 +1423,7 @@ textarea:focus-visible {
 }
 
 .quiz-progress li.current {
-  background: var(--ink);
+  background: var(--ink-fill);
 }
 
 .quiz-progress li.right {
@@ -1411,7 +1437,7 @@ textarea:focus-visible {
 .quiz-card {
   max-width: 44rem;
   padding: 1.5rem;
-  background: #fff;
+  background: var(--raised);
   border: 2px solid var(--ink);
   border-radius: var(--radius-m);
 }
@@ -1526,7 +1552,7 @@ textarea:focus-visible {
   top: -5px;
   bottom: -5px;
   width: 3px;
-  background: var(--ink);
+  background: var(--ink-fill);
 }
 
 .wrong-list ul {
@@ -1558,7 +1584,7 @@ textarea:focus-visible {
   justify-content: space-between;
   gap: 1rem 2rem;
   padding: 0.9rem 1.1rem;
-  background: #fff;
+  background: var(--raised);
   border: 2px solid var(--ink);
   border-radius: var(--radius-m);
   box-shadow: 6px 6px 0 var(--signal-soft);
@@ -1647,7 +1673,7 @@ textarea:focus-visible {
   display: grid;
   gap: 0.1rem;
   padding: 0.6rem 0.75rem;
-  background: #fff;
+  background: var(--raised);
 }
 
 .leitner-name {
@@ -1703,7 +1729,7 @@ textarea:focus-visible {
   display: grid;
   gap: 0.15rem;
   padding: 0.8rem 1rem 0.8rem 2.6rem;
-  background: #fff;
+  background: var(--raised);
   border: 2px solid var(--line);
   border-radius: var(--radius-m);
   cursor: pointer;
@@ -1796,7 +1822,7 @@ textarea:focus-visible {
   display: grid;
   justify-items: end;
   padding: 0.4rem 0.9rem;
-  background: var(--ink);
+  background: var(--ink-fill);
   color: #fff;
   border-radius: var(--radius-s);
 }
@@ -1836,7 +1862,7 @@ textarea:focus-visible {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
-  background: #fff;
+  background: var(--raised);
   border: 2px solid var(--line);
   border-radius: 50%;
   cursor: pointer;
@@ -1853,7 +1879,7 @@ textarea:focus-visible {
 
 .exam-nav-btn[aria-current='step'] {
   border-color: var(--ink);
-  background: var(--ink);
+  background: var(--ink-fill);
   color: #fff;
 }
 
@@ -1918,7 +1944,7 @@ textarea:focus-visible {
 .grade-own {
   margin: 0;
   padding: 0.75rem 1rem;
-  background: #fff;
+  background: var(--raised);
   border: 1px solid var(--line);
   border-radius: var(--radius-s);
   white-space: pre-wrap;
@@ -2302,7 +2328,7 @@ textarea:focus-visible {
 
 .seq-stage {
   padding: 1rem 0.75rem 0.5rem;
-  background: #fff;
+  background: var(--raised);
   border: 2px solid var(--ink);
   border-radius: var(--radius-m);
 }
@@ -2358,7 +2384,7 @@ textarea:focus-visible {
   line-height: 1.25;
   text-align: center;
   color: var(--ink-soft);
-  background: #fff;
+  background: var(--raised);
   hyphens: auto;
 }
 
@@ -2531,7 +2557,7 @@ textarea:focus-visible {
   font-weight: 700;
   text-align: left;
   color: var(--ink);
-  background: #fff;
+  background: var(--raised);
   border: 2px solid var(--ink);
   border-left-width: 8px;
   border-radius: var(--radius-s);
@@ -2826,7 +2852,7 @@ textarea:focus-visible {
   align-content: start;
   gap: 0.3rem;
   padding: 0.8rem 1rem 0.9rem;
-  background: #fff;
+  background: var(--raised);
   border: 2px solid var(--line);
   border-top: 6px solid var(--tier-line);
   border-radius: var(--radius-m);
@@ -2916,7 +2942,7 @@ textarea:focus-visible {
   max-width: min(36rem, calc(100vw - 2rem));
   padding: 1.5rem;
   color: var(--ink);
-  background: #fff;
+  background: var(--raised);
   border: 2px solid var(--ink);
   border-radius: var(--radius-m);
   box-shadow: 8px 8px 0 var(--signal-soft);
@@ -3033,7 +3059,7 @@ textarea:focus-visible {
   font: inherit;
   font-weight: 700;
   color: var(--ink);
-  background: #fff;
+  background: var(--raised);
   border: 1px solid var(--line);
   border-radius: var(--radius-s);
   cursor: pointer;
@@ -3066,7 +3092,7 @@ textarea:focus-visible {
   font: inherit;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
-  background: #fff;
+  background: var(--raised);
   border: 1px solid var(--line);
   border-radius: var(--radius-s);
 }
@@ -3577,4 +3603,71 @@ textarea:focus-visible {
 .level-up {
   font-weight: 700;
   color: var(--signal);
+}
+
+/* ---------- Dunkelmodus: Fills mit Weiß-Text und hartkodierte Textfarben ---------- */
+
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--step--1);
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 1rem;
+  cursor: pointer;
+}
+.theme-toggle:hover {
+  border-color: var(--signal);
+}
+:root[data-theme='dark'] .btn-primary {
+  background: #2f5fd0;
+}
+:root[data-theme='dark'] .btn-primary:hover {
+  background: #3d6bde;
+}
+:root[data-theme='dark'] .badge-toast {
+  background: #2f5fd0;
+}
+:root[data-theme='dark'] .keypoints li::before {
+  background: #2f5fd0;
+}
+:root[data-theme='dark'] .status-versucht input:checked + span {
+  background: #2f5fd0;
+  border-color: #2f5fd0;
+}
+:root[data-theme='dark'] .seq-row.is-current .seq-num {
+  background: #2f5fd0;
+}
+:root[data-theme='dark'] .hop-bestanden .hop-dot {
+  color: #0d1f16;
+}
+:root[data-theme='dark'] .status-unsicher input:checked + span {
+  color: #241a02;
+}
+:root[data-theme='dark'] .badge-hint {
+  color: #b9c4d3;
+}
+:root[data-theme='dark'] .q-ref {
+  color: #b9c4d3;
+}
+:root[data-theme='dark'] .feedback-xp,
+:root[data-theme='dark'] .xp-gained,
+:root[data-theme='dark'] .round-xp,
+:root[data-theme='dark'] .quiz-xp [data-testid='quiz-session-xp'] {
+  color: #5fd598;
+}
+:root[data-theme='dark'] .combo-chip {
+  color: #f2c979;
+}
+:root[data-theme='dark'] .tag-core {
+  color: #f2c979;
+}
+:root[data-theme='dark'] .badge-item.is-unlocked .badge-icon {
+  color: #f2c979;
 }

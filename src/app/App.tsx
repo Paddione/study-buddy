@@ -1,5 +1,6 @@
 import { BackupGate } from './components/BackupGate';
 import { BadgeWatcher, GamifyHud } from './components/Gamify';
+import { ThemeToggle } from './components/ThemeToggle';
 import { PackageTransfer } from './components/PackageTransfer';
 import { href, useRoute } from './router';
 import { AppProvider, useApp } from './state';
@@ -51,6 +52,7 @@ function Shell() {
           study-buddy
         </a>
         <GamifyHud />
+        <ThemeToggle />
         <nav aria-label="Hauptnavigation">
           <ul className="nav">
             {NAV.map(([key, label, to]) => (
