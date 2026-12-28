@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { store, type ExportFile } from './store';
+import { store, type ExportFile, type PlanSettings } from './store';
 
 /**
  * Automatische Sicherung des Fortschritts als `progress.json` neben dem Lernpaket
@@ -43,6 +43,8 @@ export function useBackupStatus(): BackupStatus {
 
 const url = (pkg: string) => `./api/progress/${encodeURIComponent(pkg)}`;
 const syncKey = (pkg: string) => `study-buddy:sync:${pkg}`;
+/** Die Auto-Sicherung läuft nach einer Entscheidung im Dialog weiter (siehe resolveBackup). */
+export const BACKUP_FLUSH_EVENT = 'study-buddy:backup-flush';
 
 /** Einträge, die nur Navigation festhalten, machen einen Browser nicht „nicht leer“. */
 function meaningful(entries: Record<string, unknown>): string[] {
@@ -117,7 +119,14 @@ export async function resolveBackup(pkg: string, choice: 'datei' | 'browser'): P
     await store.importProgress(pkg, pending.file);
     localStorage.setItem(syncKey(pkg), pending.file.exportedAt);
     setStatus({ phase: 'bereit', pending: null, restoredAt: pending.file.exportedAt, lastSavedAt: pending.file.exportedAt });
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(BACKUP_FLUSH_EVENT));
   } else {
+    // Klausurtermin aus der Datei übernehmen, wenn dieser Browser (noch) keinen Plan hat —
+    // sonst würde das Sichern den Termin aus der Sicherungsdatei löschen.
+    const fileSettings = pending.file.entries[`${pkg}|settings`] as PlanSettings | undefined;
+    if (fileSettings?.examDate && !(await store.getSettings(pkg))?.examDate) {
+      await store.setSettings(pkg, fileSettings);
+    }
     setStatus({ phase: 'bereit', pending: null });
     await saveBackup(pkg).catch(() => undefined);
   }
@@ -135,9 +144,24 @@ export function startAutoBackup(pkg: string): () => void {
     if (!dirty || status.phase !== 'bereit') return;
     dirty = false;
     last = Date.now();
-    void saveBackup(pkg, keepalive).catch(() => {
-      dirty = true;
-    });
+    void (async () => {
+      try {
+        if (!keepalive) {
+          // Niemals still eine neuere Datei überschreiben (z. B. offener Tab, während ein
+          // anderer Stand gesichert hat): erst die Entscheidung im Dialog abwarten.
+          const remote = await fetchBackup(pkg).catch(() => null);
+          if (remote && remote.exportedAt > (localStorage.getItem(syncKey(pkg)) ?? '')) {
+            dirty = true;
+            await checkBackup(pkg);
+            if (status.phase === 'bereit') run();
+            return;
+          }
+        }
+        await saveBackup(pkg, keepalive);
+      } catch {
+        dirty = true;
+      }
+    })();
   };
   const onChange = () => {
     dirty = true;
@@ -148,12 +172,15 @@ export function startAutoBackup(pkg: string): () => void {
     if (document.visibilityState === 'hidden') run();
   };
   const onPageHide = () => run(true);
+  const onFlush = () => run();
 
   window.addEventListener('study-buddy:store', onChange);
+  window.addEventListener(BACKUP_FLUSH_EVENT, onFlush);
   document.addEventListener('visibilitychange', onHidden);
   window.addEventListener('pagehide', onPageHide);
   return () => {
     window.removeEventListener('study-buddy:store', onChange);
+    window.removeEventListener(BACKUP_FLUSH_EVENT, onFlush);
     document.removeEventListener('visibilitychange', onHidden);
     window.removeEventListener('pagehide', onPageHide);
     if (timer) clearTimeout(timer);

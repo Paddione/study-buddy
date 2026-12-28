@@ -78,3 +78,50 @@ test('Sicherung: neuere Datei als Browserstand führt zum Auswahl-Dialog', async
   expect(readdirSync(DATA_DIR).filter((f) => /^progress\..+\.json$/.test(f)).length).toBeGreaterThan(0);
   await expect(page.locator('.stats')).toContainText('2 von 6');
 });
+
+function withSettings(file: ReturnType<typeof read>) {
+  const newer = structuredClone(file);
+  newer.exportedAt = new Date(Date.now() + 3_600_000).toISOString();
+  newer.entries['demo|settings'] = { examDate: '2027-01-30', hoursPerWeek: 8, studyDays: [1, 2, 3, 4, 5, 6] };
+  return newer;
+}
+
+test('Sicherung: „Browserstand behalten“ übernimmt den Klausurtermin aus der Datei', async ({ page }) => {
+  await page.goto('/');
+  await solve(page, 'DEMO01-IDS21');
+  await expect.poll(status('DEMO01-IDS21'), { timeout: 15_000 }).toBe('geloest');
+
+  writeFileSync(FILE, JSON.stringify(withSettings(read())));
+  await page.reload();
+  const dialog = page.getByRole('dialog', { name: 'Neuere Sicherung gefunden' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Browserstand behalten' }).click();
+  await expect(dialog).toBeHidden();
+  // Der sofortige Save nach der Entscheidung darf den Termin nicht löschen.
+  await expect.poll(() => read()?.entries?.['demo|settings']?.examDate, { timeout: 15_000 }).toBe('2027-01-30');
+
+  await page.goto('/');
+  await expect(page.getByTestId('hud-pacing')).not.toContainText('Kein Klausurdatum');
+  await expect(page.getByTestId('hero-pacing')).toContainText('Zeitplan:');
+});
+
+test('Sicherung: offener Tab überschreibt eine neuere Datei nicht still', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/');
+  await solve(page, 'DEMO01-IDS21');
+  await expect.poll(status('DEMO01-IDS21'), { timeout: 15_000 }).toBe('geloest');
+
+  // Datei wird extern neuer (anderer Browser mit Klausurtermin); dieser Tab bleibt offen.
+  writeFileSync(FILE, JSON.stringify(withSettings(read())));
+
+  // Lokale Änderung im offenen Tab: die Auto-Sicherung muss blockieren statt zu überschreiben.
+  await solve(page, 'DEMO01-IDS11');
+  const dialog = page.getByRole('dialog', { name: 'Neuere Sicherung gefunden' });
+  await expect(dialog).toBeVisible({ timeout: 30_000 });
+  expect(read().entries['demo|settings'].examDate).toBe('2027-01-30');
+
+  await dialog.getByRole('button', { name: 'Sicherung laden' }).click();
+  await expect(dialog).toBeHidden();
+  await page.goto('/');
+  await expect(page.getByTestId('hud-pacing')).not.toContainText('Kein Klausurdatum');
+});
