@@ -1,6 +1,6 @@
 # Progress: study-buddy-gamification
 
-Prozent: 86 %
+Prozent: 88 %
 
 ## Erledigt
 - 2026-12-28: Goal angelegt (Fragerunde Eigner: Umfang Kern-Loop+Extras, Ton lebhaft-aber-ruhig ohne Sound, Modus anlegen+planen+umsetzen); alle 9 Repo-Goals bei 100 %, keine Locks, Worktree `feat/study-buddy-gamification` angelegt.
@@ -10,6 +10,9 @@ Prozent: 86 %
 - 2026-12-28: Kriterium 4 — Beleg: axe ohne `serious`/`critical` in `gamify.spec.ts` auf Übersicht (vor/nach Bestanden), Quiz (nach Settle) und Wiederholung; Reduced-Motion-Lauf desselben Spec: `feedback-xp` als Text sichtbar, `getAnimations().filter(running).length === 0`; `motion-tokens.test.ts` 4/4 grün (nur Token-Dauern, nur transform/opacity). Dabei Kontraste an `.badge-hint`, `.feedback-xp`/XP-Texten und `.q-ref` auf WCAG AA nachgedunkelt (vorher zu hell auf weichen Hintergründen).
 - 2026-12-28: Kriterium 5 — Beleg: unter `.artifacts/study-buddy-gamification/` (gitignored): `hero-{1440,390}.png`, `karte-{1440,390}.png`, `quiz-combo-1440.png`, `quiz-abschluss-1440.png`, `badge-regal-390.png`, `uebersicht-{1440,390}.png`, Video `gamification-clip-1280.webm` (11,4 s per ffprobe, ≤ 30 s); Skript `.artifacts/shots-gamification.mjs` gegen Demo-Paket. Solo-Spieltest (D7): voller Fluss Quiz-Serie → Bestehen → Level-Up → Badge-Toast → Übersicht/Regal/Karte → Übung → Review → Tagesziel per E2E und Shots durchgespielt; ehrliche Schwächen: HUD/XP-Stand zählt Session-Punkte erst bei Abgabe (Combo-Chip zeigt sie live), Serie braucht echte Lerntage (Demo zeigt Tag 1).
 - 2026-12-28: Kriterium 6 — Beleg: `npm run verify` Exit 0 (Content-Check „ok: kein Studienmaterial im Repo“, `tsc -b`, Vitest 112/112, Build, Playwright 48/48 desktop+mobil); `node scripts/check-no-content.mjs --count` → `0`; `node ~/scripts/goal-lint.mjs --repo .` still; Landung per `agent-workspace.py land` ff auf `origin/main` (`e2d3b40`, darin Feat `2109ef7`, Goals `b6aace8` und Test-Timeout-Fix für den CLI-spawnenden Unit-Test unter Host-Last); danach `./sync-board.sh` ohne Fehler: „Cluster synchronisiert: agent-board-564f8b94d5-hx4pl:/app/data/study-buddy -> https://agent-board.devmesh.korczewski.de/study-buddy“ und „lokal synchronisiert nach /home/patrick/apps/agent-board/data/study-buddy“; synchronisiertes Bundle enthält `badge-toast`/`Tagesziel` (grep), `progress*.json` bleiben erhalten.
+
+- 2026-12-28: Nachtrag (Eigner): Kriterium 8 + Entscheidung D9 ergänzt (Bonus-XP und Stufen über dem Tagesziel); Prozent neu gerechnet: 6/8 belegte Kriterien = 75 %.
+- 2026-12-28: Kriterium 8 — Beleg: `npx vitest run tests/unit/gamification.test.ts` → 13/13 grün (Bonus-Staffel: Tag 150 XP → +25, Tag 260 XP → +50, kumulativ 75, Schwellen 149/150/199/200, Badges `extra-meile`/`unaufhaltsam` einzeln, persistente Quiz-XP bleiben Bestwert 130); `npx playwright test tests/e2e/gamify.spec.ts` desktop + mobil grün inkl. Übererfüllung: nach Review 160 XP heute → Hero „Extra-Meile!“, HUD-Suffix, Gesamt-XP 170 (130 Quiz + 15 Übung + 25 Bonus), Badge-Zähler 4 von 13; `npm run verify` durchgelaufen (Unit + 52/52 Playwright), Landung + Board-Sync wie Kriterium 6.
 
 ## Nächste Schritte
 - Eigner-Abnahme (Kriterium 7): Screenshots/Video aus Kriterium 5 beurteilen („fühlt sich wie ein Spiel an“), Freigabe oder Änderungswünsche im Chat; danach PROGRESS auf 100 % setzen.
