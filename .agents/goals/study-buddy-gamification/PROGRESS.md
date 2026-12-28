@@ -1,6 +1,6 @@
 # Progress: study-buddy-gamification
 
-Prozent: 71 %
+Prozent: 86 %
 
 ## Erledigt
 - 2026-12-28: Goal angelegt (Fragerunde Eigner: Umfang Kern-Loop+Extras, Ton lebhaft-aber-ruhig ohne Sound, Modus anlegen+planen+umsetzen); alle 9 Repo-Goals bei 100 %, keine Locks, Worktree `feat/study-buddy-gamification` angelegt.
@@ -9,11 +9,10 @@ Prozent: 71 %
 - 2026-12-28: Kriterium 3 — Beleg: derselbe Spec-Lauf prüft Sidebar-HUD (`hud-level/hud-xp/hud-streak/hud-daily` auf Übersicht, Übung und nach Tagesziel-Änderung), Dashboard-Hero (`hero-level/hero-xp/hero-daily` mit „geschafft!“), Badge-Regal (`badge-erster-sieg` unlocked, `badge-count` = 3 von 11 nach perfektem Quiz) und Lernreise-Karte (`.hop-avatar` auf erster nicht bestandener Station). Tagesziel-Formular in Einstellungen (50/100/200/300) im Spec auf 200 gestellt, HUD folgt.
 - 2026-12-28: Kriterium 4 — Beleg: axe ohne `serious`/`critical` in `gamify.spec.ts` auf Übersicht (vor/nach Bestanden), Quiz (nach Settle) und Wiederholung; Reduced-Motion-Lauf desselben Spec: `feedback-xp` als Text sichtbar, `getAnimations().filter(running).length === 0`; `motion-tokens.test.ts` 4/4 grün (nur Token-Dauern, nur transform/opacity). Dabei Kontraste an `.badge-hint`, `.feedback-xp`/XP-Texten und `.q-ref` auf WCAG AA nachgedunkelt (vorher zu hell auf weichen Hintergründen).
 - 2026-12-28: Kriterium 5 — Beleg: unter `.artifacts/study-buddy-gamification/` (gitignored): `hero-{1440,390}.png`, `karte-{1440,390}.png`, `quiz-combo-1440.png`, `quiz-abschluss-1440.png`, `badge-regal-390.png`, `uebersicht-{1440,390}.png`, Video `gamification-clip-1280.webm` (11,4 s per ffprobe, ≤ 30 s); Skript `.artifacts/shots-gamification.mjs` gegen Demo-Paket. Solo-Spieltest (D7): voller Fluss Quiz-Serie → Bestehen → Level-Up → Badge-Toast → Übersicht/Regal/Karte → Übung → Review → Tagesziel per E2E und Shots durchgespielt; ehrliche Schwächen: HUD/XP-Stand zählt Session-Punkte erst bei Abgabe (Combo-Chip zeigt sie live), Serie braucht echte Lerntage (Demo zeigt Tag 1).
-- 2026-12-28: Kriterium 6 (Teil) — Beleg: `npm run verify` Exit 0 (Content-Check „ok: kein Studienmaterial im Repo“, `tsc -b`, Vitest 112/112, Build, Playwright 48/48 desktop+mobil); `node scripts/check-no-content.mjs --count` → `0`; `node ~/scripts/goal-lint.mjs --repo .` still; Landung per `agent-workspace.py land` auf `origin/main` (dieser Abschluss); Board-Sync per `./sync-board.sh` folgt direkt nach der Landung — Ausgabe wird als Phase-2-Beleg nachgetragen.
+- 2026-12-28: Kriterium 6 — Beleg: `npm run verify` Exit 0 (Content-Check „ok: kein Studienmaterial im Repo“, `tsc -b`, Vitest 112/112, Build, Playwright 48/48 desktop+mobil); `node scripts/check-no-content.mjs --count` → `0`; `node ~/scripts/goal-lint.mjs --repo .` still; Landung per `agent-workspace.py land` ff auf `origin/main` (`e2d3b40`, darin Feat `2109ef7`, Goals `b6aace8` und Test-Timeout-Fix für den CLI-spawnenden Unit-Test unter Host-Last); danach `./sync-board.sh` ohne Fehler: „Cluster synchronisiert: agent-board-564f8b94d5-hx4pl:/app/data/study-buddy -> https://agent-board.devmesh.korczewski.de/study-buddy“ und „lokal synchronisiert nach /home/patrick/apps/agent-board/data/study-buddy“; synchronisiertes Bundle enthält `badge-toast`/`Tagesziel` (grep), `progress*.json` bleiben erhalten.
 
 ## Nächste Schritte
-- Board-Sync ausführen und Beleg in Kriterium 6 nachtragen (Phase 2), dann Eigner-Abnahme (Kriterium 7) mit Screenshots/Video einholen.
+- Eigner-Abnahme (Kriterium 7): Screenshots/Video aus Kriterium 5 beurteilen („fühlt sich wie ein Spiel an“), Freigabe oder Änderungswünsche im Chat; danach PROGRESS auf 100 % setzen.
 
 ## Offene Punkte
-- Kriterium 6 offen bis Board-Sync-Beleg (nach Landung).
-- Kriterium 7 offen: Eigner-Urteil „fühlt sich wie ein Spiel an“ zu Screenshots/Video aus Kriterium 5.
+- Kriterium 7 offen: Eigner-Urteil zu Screenshots/Video aus Kriterium 5 (Geschmackskriterium, im Chat einzuholen).
