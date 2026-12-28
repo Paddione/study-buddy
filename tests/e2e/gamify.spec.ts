@@ -46,9 +46,9 @@ test('Gamification: Combo, XP, Level, Badge, HUD, Übung und Wiederholung', asyn
   await expect(page.getByTestId('hud-level')).toHaveText('Level 2');
   await expect(page.getByTestId('hud-xp')).toHaveText('130 XP');
   await expect(page.getByTestId('hud-streak')).toContainText('1 Tag', { useInnerText: true });
-  await expect(page.getByTestId('hero-daily')).toHaveText('Tagesziel: 100 von 100 XP heute · geschafft!');
+  await expect(page.getByTestId('hero-daily')).toHaveText('Tagesziel: 130 von 100 XP heute · Tagesziel erreicht!');
   await expect(page.locator('[data-testid="badge-erster-sieg"]')).toHaveClass(/is-unlocked/);
-  await expect(page.getByTestId('badge-count')).toHaveText('3 von 11 freigeschaltet');
+  await expect(page.getByTestId('badge-count')).toHaveText('3 von 13 freigeschaltet');
   await expectAccessible(page, 'Übersicht nach Bestanden');
 
   // Übung gelöst: +15 XP direkt an der Karte und im HUD
@@ -81,6 +81,13 @@ test('Gamification: Combo, XP, Level, Badge, HUD, Übung und Wiederholung', asyn
   await expect(page.getByRole('heading', { level: 1, name: 'Runde beendet' })).toBeVisible();
   await expect(page.getByText('+15 XP in dieser Runde.')).toBeVisible();
   await expectAccessible(page, 'Wiederholung mit XP');
+
+  // Übererfüllung: 160 XP heute (130 Quiz + 15 Übung + 15 Karten) → Extra-Meile, Bonus in der Gesamt-XP
+  await page.goto('/');
+  await expect(page.getByTestId('hero-daily')).toHaveText('Tagesziel: 160 von 100 XP heute · Extra-Meile!');
+  await expect(page.getByTestId('hud-daily')).toContainText('Extra-Meile');
+  await expect(page.getByTestId('hud-xp')).toHaveText('170 XP');
+  await expect(page.getByTestId('badge-count')).toHaveText('4 von 13 freigeschaltet');
 
   // Tagesziel in den Einstellungen ändern: HUD folgt dem neuen Ziel
   await page.goto('/#/einstellungen');

@@ -45,6 +45,8 @@ export interface GamifyInput {
   chapterCount: number;
   /** lokaler Tag als YYYY-MM-DD (todayIso) */
   today: string;
+  /** Tagesziel in XP (Maßstab für Tages-Stufen und Bonus) */
+  dailyGoal: number;
 }
 
 export const XP_QUIZ_CORRECT = 10;
@@ -127,6 +129,27 @@ export function sessionQuizXp(correct: boolean, consecutiveCorrectIncl: number):
   return correct ? XP_QUIZ_CORRECT * comboMultiplier(consecutiveCorrectIncl) : 0;
 }
 
+/** Bonus-XP je Tag: ≥150 % des Tagesziels → Extra-Meile, ≥200 % → Unaufhaltsam. */
+export const BONUS_XP_EXTRA_MILE = 25;
+export const BONUS_XP_UNSTOPPABLE = 50;
+
+export type DailyTier = 'none' | 'goal' | 'extra' | 'unstoppable';
+
+export function dailyTier(xp: number, goal: number): DailyTier {
+  if (!(goal > 0)) return 'none';
+  if (xp >= goal * 2) return 'unstoppable';
+  if (xp * 2 >= goal * 3) return 'extra';
+  if (xp >= goal) return 'goal';
+  return 'none';
+}
+
+export function dailyTierLabel(tier: DailyTier): string {
+  if (tier === 'unstoppable') return 'Unaufhaltsam!';
+  if (tier === 'extra') return 'Extra-Meile!';
+  if (tier === 'goal') return 'Tagesziel erreicht!';
+  return '';
+}
+
 export interface Badge {
   id: string;
   name: string;
@@ -136,7 +159,7 @@ export interface Badge {
 
 export interface Gamification {
   xp: number;
-  bySource: { quiz: number; exercises: number; cards: number; exams: number };
+  bySource: { quiz: number; exercises: number; cards: number; exams: number; bonus: number };
   level: number;
   title: string;
   levelBand: number;
@@ -148,6 +171,7 @@ export interface Gamification {
   longestStreak: number;
   activityDays: string[];
   todayXp: number;
+  todayTier: DailyTier;
   todayBySource: { quiz: number; exercises: number; cards: number; exams: number };
   badges: Badge[];
   stats: {
@@ -159,6 +183,9 @@ export interface Gamification {
     coreTotal: number;
     examsDone: number;
     perfectQuiz: boolean;
+    over150Days: number;
+    over200Days: number;
+    bestDayXp: number;
   };
 }
 
@@ -222,6 +249,8 @@ const BADGE_RULES: BadgeRule[] = [
   { id: 'uebungen-50', name: 'Übungsprofi', hint: 'Löse 50 Übungen.', test: (s) => s.solved >= 50 },
   { id: 'serie-7', name: '7-Tage-Serie', hint: 'Lerne 7 Tage hintereinander.', test: (_s, streak) => streak >= 7 },
   { id: 'serie-30', name: '30-Tage-Serie', hint: 'Lerne 30 Tage hintereinander.', test: (_s, streak) => streak >= 30 },
+  { id: 'extra-meile', name: 'Extra-Meile', hint: 'Übererfülle dein Tagesziel um 50 % an einem Tag.', test: (s) => s.over150Days >= 1 },
+  { id: 'unaufhaltsam', name: 'Unaufhaltsam', hint: 'Schaffe das Doppelte deines Tagesziels an einem Tag.', test: (s) => s.over200Days >= 1 },
   { id: 'fest-im-kopf', name: 'Fest im Kopf', hint: 'Bringe 20 Karten in Fach 4 oder 5.', test: (s) => s.masteredCards >= 20 },
   { id: 'kernthemen', name: 'Kernthemen-Meister', hint: 'Bestehe alle Kapitel mit Kernthemen.', test: (s) => s.coreTotal > 0 && s.corePassed >= s.coreTotal },
   { id: 'probeklausur', name: 'Probeklausur geschafft', hint: 'Schließe eine Probeklausur ab.', test: (s) => s.examsDone >= 1 },
@@ -239,34 +268,69 @@ export function deriveGamification(input: GamifyInput): Gamification {
   const solved = Object.values(input.exercises).filter((e) => e.status === 'geloest').length;
   const masteredCards = Object.values(input.cards).filter((c) => c.box >= 4).length;
   const examsDone = Object.values(input.exams).filter((x) => x.phase === 'fertig').length;
+  // Tages-XP-Historie aus datierten Ereignissen: Basis für Tagesziel, Stufen und Bonus.
+  const byDay = new Map<string, { quiz: number; exercises: number; cards: number; exams: number }>();
+  const dayRow = (day: string) => {
+    let row = byDay.get(day);
+    if (!row) {
+      row = { quiz: 0, exercises: 0, cards: 0, exams: 0 };
+      byDay.set(day, row);
+    }
+    return row;
+  };
+  for (const state of Object.values(input.quizzes)) {
+    for (const a of state.attempts) {
+      const day = dayKeyOf(a.date);
+      if (day) dayRow(day).quiz += a.correct * XP_QUIZ_CORRECT + (a.score >= PASS_THRESHOLD ? XP_QUIZ_PASS_BONUS : 0);
+    }
+  }
+  for (const e of Object.values(input.exercises)) {
+    if (e.status !== 'geloest') continue;
+    const day = dayKeyOf(e.updatedAt);
+    if (day) dayRow(day).exercises += XP_EXERCISE_SOLVED;
+  }
+  for (const c of Object.values(input.cards)) {
+    if (c.box < 2) continue;
+    const day = dayKeyOf(c.reviewedAt);
+    if (day) dayRow(day).cards += XP_CARD_MASTERED;
+  }
+  for (const x of Object.values(input.exams)) {
+    if (x.phase !== 'fertig') continue;
+    const day = dayKeyOf(x.submittedAt ?? x.startedAt);
+    if (day) dayRow(day).exams += XP_EXAM_DONE;
+  }
+  let bonus = 0;
+  let over150Days = 0;
+  let over200Days = 0;
+  let bestDayXp = 0;
+  for (const row of byDay.values()) {
+    const dayXp = row.quiz + row.exercises + row.cards + row.exams;
+    bestDayXp = Math.max(bestDayXp, dayXp);
+    const tier = dailyTier(dayXp, input.dailyGoal);
+    if (tier === 'extra') {
+      bonus += BONUS_XP_EXTRA_MILE;
+      over150Days++;
+    } else if (tier === 'unstoppable') {
+      bonus += BONUS_XP_UNSTOPPABLE;
+      over150Days++;
+      over200Days++;
+    }
+  }
   const bySource = {
     quiz,
     exercises: solved * XP_EXERCISE_SOLVED,
     cards: masteredCards * XP_CARD_MASTERED,
     exams: examsDone * XP_EXAM_DONE,
+    bonus,
   };
-  const xp = bySource.quiz + bySource.exercises + bySource.cards + bySource.exams;
+  const xp = bySource.quiz + bySource.exercises + bySource.cards + bySource.exams + bySource.bonus;
   const level = levelForXp(xp);
 
   const days = activityDaySet(input);
   const { streak, longest } = streaks(days, input.today);
 
-  const today = input.today;
-  let todayQuiz = 0;
-  for (const state of Object.values(input.quizzes)) {
-    for (const a of state.attempts) {
-      if (dayKeyOf(a.date) !== today) continue;
-      todayQuiz += a.correct * XP_QUIZ_CORRECT + (a.score >= PASS_THRESHOLD ? XP_QUIZ_PASS_BONUS : 0);
-    }
-  }
-  const todayExercises =
-    Object.values(input.exercises).filter((e) => e.status === 'geloest' && dayKeyOf(e.updatedAt) === today).length * XP_EXERCISE_SOLVED;
-  const todayCards =
-    Object.values(input.cards).filter((c) => c.box >= 2 && dayKeyOf(c.reviewedAt) === today).length * XP_CARD_MASTERED;
-  const todayExams = Object.values(input.exams).filter(
-    (x) => x.phase === 'fertig' && dayKeyOf(x.submittedAt ?? x.startedAt) === today,
-  ).length * XP_EXAM_DONE;
-  const todayBySource = { quiz: todayQuiz, exercises: todayExercises, cards: todayCards, exams: todayExams };
+  const todayBySource = byDay.get(input.today) ?? { quiz: 0, exercises: 0, cards: 0, exams: 0 };
+  const todayXp = todayBySource.quiz + todayBySource.exercises + todayBySource.cards + todayBySource.exams;
 
   const passed = new Set(input.passedChapterIds);
   const stats: Gamification['stats'] = {
@@ -278,6 +342,9 @@ export function deriveGamification(input: GamifyInput): Gamification {
     coreTotal: input.coreChapterIds.length,
     examsDone,
     perfectQuiz,
+    over150Days,
+    over200Days,
+    bestDayXp,
   };
   const badges = BADGE_RULES.map((r) => ({ id: r.id, name: r.name, hint: r.hint, unlocked: r.test(stats, streak) }));
 
@@ -294,7 +361,8 @@ export function deriveGamification(input: GamifyInput): Gamification {
     streak,
     longestStreak: longest,
     activityDays: [...days].sort(),
-    todayXp: todayQuiz + todayExercises + todayCards + todayExams,
+    todayXp,
+    todayTier: dailyTier(todayXp, input.dailyGoal),
     todayBySource,
     badges,
     stats,

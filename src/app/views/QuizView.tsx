@@ -10,11 +10,11 @@ import { useActiveTime } from '../activity';
 import { todayIso, useApp } from '../state';
 import { store } from '../store';
 import { Celebrate } from '../components/Celebrate';
-import { comboMultiplier, sessionQuizXp } from '../gamification';
+import { comboMultiplier, dailyTierLabel, sessionQuizXp } from '../gamification';
 import { FlameMark, GamifyMeter } from '../components/Gamify';
 
 export function QuizView({ chapterId }: { chapterId: string }) {
-  const { pkg, manifest, quizzes, gamify } = useApp();
+  const { pkg, manifest, quizzes, gamify, dailyXpGoal } = useApp();
   const levelBeforeRef = useRef(gamify.level);
   const [gen, setGen] = useState<GeneratedChapter | null | undefined>(undefined);
   const [i, setI] = useState(0);
@@ -101,6 +101,11 @@ export function QuizView({ chapterId }: { chapterId: string }) {
           <p data-testid="quiz-total-xp">
             {gamify.xp} XP gesamt · Level {gamify.level} ({gamify.title})
           </p>
+          {(gamify.todayTier === 'extra' || gamify.todayTier === 'unstoppable') && (
+            <p className="level-up" data-testid="quiz-overage">
+              {dailyTierLabel(gamify.todayTier)} {gamify.todayXp} XP heute · Ziel {dailyXpGoal} XP · +{gamify.bySource.bonus} Bonus-XP bisher
+            </p>
+          )}
           {GamifyMeter(gamify.levelRatio, 'hero-meter')}
           {gamify.level > levelBeforeRef.current && (
             <p className="level-up" data-testid="level-up">

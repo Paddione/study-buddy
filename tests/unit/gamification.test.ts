@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   comboMultiplier,
+  dailyTier,
+  dailyTierLabel,
   dayKeyOf,
   deriveGamification,
   levelForXp,
@@ -25,6 +27,7 @@ function input(patch: Partial<GamifyInput> = {}): GamifyInput {
     coreChapterIds: [],
     chapterCount: 4,
     today: TODAY,
+    dailyGoal: 100,
     ...patch,
   };
 }
@@ -198,6 +201,60 @@ describe('Gamification-Ableitung', () => {
     const local = new Date(2026, 11, 28, 23, 30);
     expect(dayKeyOf(local.toISOString())).toBe('2026-12-28');
     expect(dayKeyOf('')).toBe('');
+  });
+
+  it('Bonus-Staffel: 150 % gibt +25, 200 % gibt +50, kumulativ je Tag', () => {
+    const g = deriveGamification(
+      input({
+        quizzes: {
+          K1: {
+            attempts: [
+              attempt(8, 8, '2026-12-26T10:00:00.000Z'),
+              attempt(8, 8, '2026-12-26T12:00:00.000Z'), // Tagessumme 260 → +50
+              attempt(7, 8, '2026-12-25T10:00:00.000Z'),
+              attempt(3, 8, '2026-12-25T12:00:00.000Z'), // Tagessumme 150 → +25
+            ],
+            best: 1,
+          },
+        },
+      }),
+    );
+    expect(g.bySource.bonus).toBe(75);
+    expect(g.stats.over150Days).toBe(2);
+    expect(g.stats.over200Days).toBe(1);
+    expect(g.stats.bestDayXp).toBe(260);
+    expect(g.badges.find((b) => b.id === 'extra-meile')?.unlocked).toBe(true);
+    expect(g.badges.find((b) => b.id === 'unaufhaltsam')?.unlocked).toBe(true);
+    // persistente Quiz-XP bleiben beim Bestwert (130), Bonus kommt oben drauf
+    expect(g.bySource.quiz).toBe(130);
+    expect(g.xp).toBe(205);
+  });
+
+  it('kein Bonus unter 150 %, Stufe folgt dem heutigen Stand', () => {
+    const under = deriveGamification(input({ quizzes: { K1: { attempts: [attempt(7)], best: 0.875 } } }));
+    expect(under.bySource.bonus).toBe(0); // heute 120 XP < 150
+    expect(under.todayTier).toBe('goal');
+    const over = deriveGamification(
+      input({ quizzes: { K1: { attempts: [attempt(8), attempt(3)], best: 1 } } }),
+    );
+    expect(over.todayXp).toBe(160); // 130 + 30 am selben Tag
+    expect(over.todayTier).toBe('extra');
+    expect(over.bySource.bonus).toBe(25);
+  });
+
+  it('Tages-Stufen und Labels an den Schwellen', () => {
+    expect(dailyTier(0, 100)).toBe('none');
+    expect(dailyTier(99, 100)).toBe('none');
+    expect(dailyTier(100, 100)).toBe('goal');
+    expect(dailyTier(149, 100)).toBe('goal');
+    expect(dailyTier(150, 100)).toBe('extra');
+    expect(dailyTier(199, 100)).toBe('extra');
+    expect(dailyTier(200, 100)).toBe('unstoppable');
+    expect(dailyTier(500, 0)).toBe('none');
+    expect(dailyTierLabel('none')).toBe('');
+    expect(dailyTierLabel('goal')).toBe('Tagesziel erreicht!');
+    expect(dailyTierLabel('extra')).toBe('Extra-Meile!');
+    expect(dailyTierLabel('unstoppable')).toBe('Unaufhaltsam!');
   });
 
   it('normalizeDailyGoal: Default und Grenzen', () => {

@@ -118,6 +118,7 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
       const touched = q?.attempts.length || load.exercises.some((e) => e.chapterId === id && exerciseState[e.id] && exerciseState[e.id].status !== 'offen');
       return touched ? 'begonnen' : 'offen';
     };
+    const dailyGoal = normalizeDailyGoal(gamifySettings?.dailyXpGoal);
     const gamify = deriveGamification({
       quizzes,
       exercises: exerciseState,
@@ -129,6 +130,7 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
       coreChapterIds: load.manifest.chapters.filter((c) => c.coreTopics.length > 0).map((c) => c.id),
       chapterCount: load.manifest.chapters.length,
       today,
+      dailyGoal,
     });
     const tempo = readingTempo(
       tempoSettings?.wordsPerHour ?? WORDS_PER_HOUR,
@@ -162,7 +164,7 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
         }
       }
     }
-    return { pkg: load.pkg, manifest: load.manifest, exercises: load.exercises, exerciseState, quizzes, opened, cards, mistakes, exams, times, tempo, gamify, dailyXpGoal: normalizeDailyGoal(gamifySettings?.dailyXpGoal), settings, tiers, tierOptions, plan: tiers?.plan ?? null, planError, chapterStatus, today };
+    return { pkg: load.pkg, manifest: load.manifest, exercises: load.exercises, exerciseState, quizzes, opened, cards, mistakes, exams, times, tempo, gamify, dailyXpGoal: dailyGoal, settings, tiers, tierOptions, plan: tiers?.plan ?? null, planError, chapterStatus, today };
   }, [load, exerciseState, quizzes, opened, cards, mistakes, exams, times, tempoSettings, gamifySettings, settings, today]);
 
   if (load.status !== 'ready') return <>{fallback(load.status === 'error' ? { status: 'error', message: load.message } : { status: load.status })}</>;

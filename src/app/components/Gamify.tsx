@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { newlyUnlocked, type Badge } from '../gamification';
+import { dailyTierLabel, newlyUnlocked, type Badge } from '../gamification';
 import { useApp } from '../state';
 
 /** Avatar-Emblem: Schild mit Levelzahl, Farbklasse je Levelband. Rein dekorativ — die Zahl steht daneben als Text. */
@@ -57,7 +57,8 @@ export function GamifyHud() {
       </p>
       <div className="hud-daily">
         <span data-testid="hud-daily">
-          Tagesziel {Math.min(gamify.todayXp, dailyXpGoal)}/{dailyXpGoal} XP
+          Tagesziel {gamify.todayXp}/{dailyXpGoal} XP
+          {gamify.todayTier === 'extra' || gamify.todayTier === 'unstoppable' ? ` · ${dailyTierLabel(gamify.todayTier)}` : ''}
         </span>
         {meter(dailyXpGoal > 0 ? gamify.todayXp / dailyXpGoal : 0, 'hud-meter')}
       </div>

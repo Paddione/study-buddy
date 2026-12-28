@@ -7,6 +7,7 @@ import { href } from '../router';
 import { useApp } from '../state';
 import { CountUp } from '../components/CountUp';
 import { AvatarMark, BadgeShelf, FlameMark, GamifyMeter } from '../components/Gamify';
+import { dailyTierLabel } from '../gamification';
 
 export function Dashboard() {
   const { manifest, exercises, exerciseState, quizzes, mistakes, plan, planError, settings, chapterStatus, today, tiers, tierOptions, gamify, dailyXpGoal } = useApp();
@@ -56,7 +57,7 @@ export function Dashboard() {
             </span>
           </p>
           <p data-testid="hero-daily">
-            Tagesziel: {Math.min(gamify.todayXp, dailyXpGoal)} von {dailyXpGoal} XP heute{gamify.todayXp >= dailyXpGoal ? ' · geschafft!' : ''}
+            Tagesziel: {gamify.todayXp} von {dailyXpGoal} XP heute{gamify.todayTier !== 'none' ? ` · ${dailyTierLabel(gamify.todayTier)}` : ''}
           </p>
           {GamifyMeter(dailyXpGoal > 0 ? gamify.todayXp / dailyXpGoal : 0, 'hero-meter')}
         </div>
