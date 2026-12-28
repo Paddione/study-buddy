@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { dailyTierLabel, newlyUnlocked, type Badge } from '../gamification';
+import { pacingLabel } from '../../planner/pacing';
 import { useApp } from '../state';
 
 /** Avatar-Emblem: Schild mit Levelzahl, Farbklasse je Levelband. Rein dekorativ — die Zahl steht daneben als Text. */
@@ -23,6 +24,16 @@ export function FlameMark({ size = 16 }: { size?: number }) {
   );
 }
 
+/** Uhr-Symbol für den Zeitplan (kein Emoji). */
+export function ClockMark({ size = 16 }: { size?: number }) {
+  return (
+    <svg className="clock-mark" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  );
+}
+
 function meter(ratio: number, extraClass = '') {
   return (
     <span className={`meter ${extraClass}`} aria-hidden="true">
@@ -33,7 +44,7 @@ function meter(ratio: number, extraClass = '') {
 
 /** Spielstand in der Sidebar: immer sichtbar, ohne den Inhalt zu verdecken. */
 export function GamifyHud() {
-  const { gamify, dailyXpGoal } = useApp();
+  const { gamify, dailyXpGoal, pacing } = useApp();
   const dayNoun = gamify.streak === 1 ? 'Tag' : 'Tage';
   return (
     <section className="gamify-hud" aria-label="Spielstand">
@@ -62,6 +73,13 @@ export function GamifyHud() {
         </span>
         {meter(dailyXpGoal > 0 ? gamify.todayXp / dailyXpGoal : 0, 'hud-meter')}
       </div>
+      <p className={`hud-row pacing pacing-${pacing.state}`}>
+        <ClockMark />{' '}
+        <span data-testid="hud-pacing">
+          <span className="sr-only">Zeitplan: </span>
+          {pacingLabel(pacing)}
+        </span>
+      </p>
     </section>
   );
 }

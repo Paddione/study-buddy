@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Exercise, Manifest } from '../schema/package';
 import { PASS_THRESHOLD } from '../schema/package';
 import { PlanError, planTiers, readingTempo, tierNeed, TIERS, WORDS_PER_HOUR, type Plan, type PlanInput, type Tempo, type TierOption, type TierPlan } from '../planner/planner';
+import { pacingStatus, type PacingInfo } from '../planner/pacing';
 import { useActivityTracking } from './activity';
 import { loadExercises, loadIndex, loadManifest } from './data';
 import { deriveGamification, normalizeDailyGoal, type Gamification, type GamifySettings } from './gamification';
@@ -24,6 +25,8 @@ export interface AppState {
   /** abgeleiteter Spielstand: XP, Level, Serie, Tages-XP, Badges */
   gamify: Gamification;
   dailyXpGoal: number;
+  /** Zeitplan zur Klausur: voraus / im Zeitplan / zurück (siehe planner/pacing.ts) */
+  pacing: PacingInfo;
   settings: PlanSettings | undefined;
   /** Stufen mit Bedarf und gewählter Stufe; `plan` ist der Plan der gewählten Stufe */
   tiers: TierPlan | null;
@@ -139,6 +142,7 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
     let tiers: TierPlan | null = null;
     let tierOptions: TierOption[] | null = null;
     let planError: string | null = null;
+    let pacing: PacingInfo = pacingStatus({ today, examDate: null, firstActivityDay: gamify.activityDays[0] ?? null, totalNeedHours: 0, remainingNeedHours: 0 });
     if (settings) {
       let input: PlanInput | null = null;
       try {
@@ -163,8 +167,18 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
           tierOptions = null;
         }
       }
+      if (input) {
+        try {
+          const pacingTier = tiers?.chosen ?? 'mindest';
+          const totalNeedHours = tierNeed({ ...input, done: [] }, pacingTier).hours;
+          const remainingNeedHours = tiers?.options.find((o) => o.tier === pacingTier)?.hours ?? tierNeed(input, pacingTier).hours;
+          pacing = pacingStatus({ today, examDate: settings.examDate, firstActivityDay: gamify.activityDays[0] ?? null, totalNeedHours, remainingNeedHours });
+        } catch {
+          // PlanError wird oben als planError gezeigt; Zeitplan bleibt dann „kein Plan“
+        }
+      }
     }
-    return { pkg: load.pkg, manifest: load.manifest, exercises: load.exercises, exerciseState, quizzes, opened, cards, mistakes, exams, times, tempo, gamify, dailyXpGoal: dailyGoal, settings, tiers, tierOptions, plan: tiers?.plan ?? null, planError, chapterStatus, today };
+    return { pkg: load.pkg, manifest: load.manifest, exercises: load.exercises, exerciseState, quizzes, opened, cards, mistakes, exams, times, tempo, gamify, dailyXpGoal: dailyGoal, pacing, settings, tiers, tierOptions, plan: tiers?.plan ?? null, planError, chapterStatus, today };
   }, [load, exerciseState, quizzes, opened, cards, mistakes, exams, times, tempoSettings, gamifySettings, settings, today]);
 
   if (load.status !== 'ready') return <>{fallback(load.status === 'error' ? { status: 'error', message: load.message } : { status: load.status })}</>;

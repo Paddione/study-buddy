@@ -3671,3 +3671,21 @@ textarea:focus-visible {
 :root[data-theme='dark'] .badge-item.is-unlocked .badge-icon {
   color: #f2c979;
 }
+
+/* Zeitplan: Farbe sagt nie allein — der Zustand steht als Text daneben. */
+.pacing-ahead {
+  color: #0e5a30;
+}
+:root[data-theme='dark'] .pacing-ahead {
+  color: #5fd598;
+}
+.pacing-behind,
+.pacing-exam-passed {
+  color: var(--fail);
+}
+.pacing-on-track {
+  color: var(--ink);
+}
+.pacing-no-plan {
+  color: var(--ink-soft);
+}

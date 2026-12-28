@@ -6,11 +6,12 @@ import { useReview } from '../review-data';
 import { href } from '../router';
 import { useApp } from '../state';
 import { CountUp } from '../components/CountUp';
-import { AvatarMark, BadgeShelf, FlameMark, GamifyMeter } from '../components/Gamify';
+import { AvatarMark, BadgeShelf, ClockMark, FlameMark, GamifyMeter } from '../components/Gamify';
+import { pacingLabel } from '../../planner/pacing';
 import { dailyTierLabel } from '../gamification';
 
 export function Dashboard() {
-  const { manifest, exercises, exerciseState, quizzes, mistakes, plan, planError, settings, chapterStatus, today, tiers, tierOptions, gamify, dailyXpGoal } = useApp();
+  const { manifest, exercises, exerciseState, quizzes, mistakes, plan, planError, settings, chapterStatus, today, tiers, tierOptions, gamify, dailyXpGoal, pacing } = useApp();
   const review = useReview();
   const mistakeCount = Object.keys(mistakes).length;
   const passed = manifest.chapters.filter((c) => chapterStatus(c.id) === 'bestanden').length;
@@ -60,6 +61,14 @@ export function Dashboard() {
             Tagesziel: {gamify.todayXp} von {dailyXpGoal} XP heute{gamify.todayTier !== 'none' ? ` · ${dailyTierLabel(gamify.todayTier)}` : ''}
           </p>
           {GamifyMeter(dailyXpGoal > 0 ? gamify.todayXp / dailyXpGoal : 0, 'hero-meter')}
+          <p className={`hero-row pacing pacing-${pacing.state}`} data-testid="hero-pacing">
+            <ClockMark size={18} />{' '}
+            <span>
+              Zeitplan: <strong>{pacingLabel(pacing)}</strong>
+              {(pacing.state === 'ahead' || pacing.state === 'behind' || pacing.state === 'on-track') &&
+                ` · ${pct(pacing.doneFrac)} des Stoffs geschafft, ${pct(pacing.expectedFrac)} der Zeit vorbei`}
+            </span>
+          </p>
         </div>
       </section>
 
