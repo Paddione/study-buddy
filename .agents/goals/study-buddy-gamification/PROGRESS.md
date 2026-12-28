@@ -1,6 +1,6 @@
 # Progress: study-buddy-gamification
 
-Prozent: 90 %
+Prozent: 100 %
 
 ## Erledigt
 - 2026-12-28: Goal angelegt (Fragerunde Eigner: Umfang Kern-Loop+Extras, Ton lebhaft-aber-ruhig ohne Sound, Modus anlegen+planen+umsetzen); alle 9 Repo-Goals bei 100 %, keine Locks, Worktree `feat/study-buddy-gamification` angelegt.
@@ -20,8 +20,10 @@ Prozent: 90 %
 - 2026-12-28: Nachtrag (Eigner-Befund): Kriterium 10 + Entscheidung D11 ergänzt (Klausurtermin in Sicherung unverlierbar — Auto-Save-Guard + Settings-Merge); Reproduziert: gemergter Pod-Stand zeigt korrekt „13 Tage hinter dem Plan“ samt 2027-01-30 im Planformular, Browserstand ohne Einstellungen dagegen „Kein Klausurdatum“; Prozent neu gerechnet: 8/10 = 80 %.
 - 2026-12-28: Kriterium 10 — Beleg: `npx playwright test tests/e2e/backup.spec.ts` → 8/8 grün (neu: „Browserstand behalten“ übernimmt `examDate` aus der Datei, Zeitplan bleibt; offener Tab mit lokaler Änderung überschreibt neuere Datei nicht still, Dialog erscheint, Datei unverändert); Reproduktion mit echtem Pod-Stand (85 Einträge + Termin) im frischen Browser: Level 5/1015 XP wie gemeldet, aber Zeitplan „13 Tage hinter dem Plan · 0 % des Stoffs, 28 % der Zeit vorbei“, Planformular `2027-01-30`; `npm run verify` Exit 0 (126 Vitest, 62/62 Playwright), Landung per `land` (ff) + Board-Sync, Termin danach erneut in den Pod-Stand gemergt (85 Einträge erhalten).
 
+- 2026-12-28: Kriterium 7 — Beleg: Eigner-Abnahme im Chat („jo top, abschließen“) nach Vorstellung von Spielfluss, Bonus, Zeitplan und Backup-Fix; damit alle 10 Kriterien belegt, Goal abgeschlossen.
+
 ## Nächste Schritte
-- Eigner-Abnahme (Kriterium 7): Screenshots/Video aus Kriterium 5 beurteilen („fühlt sich wie ein Spiel an“), Freigabe oder Änderungswünsche im Chat; danach PROGRESS auf 100 % setzen.
+- Keine.
 
 ## Offene Punkte
-- Kriterium 7 offen: Eigner-Urteil zu Screenshots/Video aus Kriterium 5 (Geschmackskriterium, im Chat einzuholen).
+- Keine.
