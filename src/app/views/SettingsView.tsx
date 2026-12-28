@@ -7,6 +7,7 @@ import { hours } from '../format';
 import { useApp } from '../state';
 import { store } from '../store';
 import { PlanSettingsForm } from './PlanView';
+import { DAILY_GOAL_OPTIONS } from '../gamification';
 
 const fmt = (n: number) => n.toLocaleString('de-DE');
 
@@ -73,6 +74,53 @@ function TempoSettings() {
   );
 }
 
+/** Tagesziel: XP-Menge pro Tag, die Serie und Tagesbalken antreibt. */
+function DailyGoalSettings() {
+  const { pkg, gamify, dailyXpGoal } = useApp();
+  const [value, setValue] = useState(String(dailyXpGoal));
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'warn'; text: string } | null>(null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const n = Number(value);
+    if (!(DAILY_GOAL_OPTIONS as readonly number[]).includes(n)) return setMsg({ kind: 'warn', text: 'Wähle ein Tagesziel aus der Liste.' });
+    await store.setGamify(pkg, { dailyXpGoal: n });
+    setMsg({ kind: 'ok', text: 'Tagesziel gespeichert.' });
+  };
+
+  return (
+    <section aria-labelledby="dailygoal-h">
+      <h2 id="dailygoal-h">Tagesziel</h2>
+      <p>
+        Punkte gibt es für richtige Quizantworten, gelöste Übungen, wiederholte Karten und abgeschlossene Probeklausuren. Heute stehen{' '}
+        <span data-testid="daily-goal-today">{gamify.todayXp} XP</span> auf dem Tageskonto.
+      </p>
+      <form className="plan-form" onSubmit={submit} aria-label="Tagesziel einstellen">
+        <div className="field">
+          <label htmlFor="daily-goal">Tagesziel (XP pro Tag)</label>
+          <select id="daily-goal" value={value} onChange={(e) => setValue(e.target.value)} required>
+            {DAILY_GOAL_OPTIONS.map((n) => (
+              <option key={n} value={n}>
+                {n} XP
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="form-actions">
+          <button className="btn btn-primary" type="submit">
+            Tagesziel speichern
+          </button>
+        </div>
+      </form>
+      {msg && (
+        <p className={`notice ${msg.kind === 'warn' ? 'notice-warn' : 'notice-ok'}`} role="status">
+          {msg.text}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function SettingsView() {
   const { pkg, manifest } = useApp();
   const backup = useBackupStatus();
@@ -112,6 +160,7 @@ export function SettingsView() {
         <PlanSettingsForm />
       </section>
       <TempoSettings />
+      <DailyGoalSettings />
       <section aria-labelledby="backup-h">
         <h2 id="backup-h">Fortschritt sichern</h2>
         <p>

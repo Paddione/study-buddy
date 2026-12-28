@@ -6,9 +6,10 @@ import { useReview } from '../review-data';
 import { href } from '../router';
 import { useApp } from '../state';
 import { CountUp } from '../components/CountUp';
+import { AvatarMark, BadgeShelf, FlameMark, GamifyMeter } from '../components/Gamify';
 
 export function Dashboard() {
-  const { manifest, exercises, exerciseState, quizzes, mistakes, plan, planError, settings, chapterStatus, today, tiers, tierOptions } = useApp();
+  const { manifest, exercises, exerciseState, quizzes, mistakes, plan, planError, settings, chapterStatus, today, tiers, tierOptions, gamify, dailyXpGoal } = useApp();
   const review = useReview();
   const mistakeCount = Object.keys(mistakes).length;
   const passed = manifest.chapters.filter((c) => chapterStatus(c.id) === 'bestanden').length;
@@ -37,6 +38,29 @@ export function Dashboard() {
           )}
         </p>
       </header>
+
+      <section className="gamify-hero" aria-labelledby="hero-h">
+        <AvatarMark level={gamify.level} band={gamify.levelBand} size={64} />
+        <div className="hero-body">
+          <h2 id="hero-h" data-testid="hero-level">
+            Level {gamify.level} · {gamify.title}
+          </h2>
+          <p data-testid="hero-xp">
+            {gamify.xp} XP · noch {Math.max(0, gamify.spanToNext - gamify.intoLevel)} XP bis Level {gamify.level + 1}
+          </p>
+          {GamifyMeter(gamify.levelRatio, 'hero-meter')}
+          <p className="hero-row">
+            <FlameMark size={18} />{' '}
+            <span data-testid="hero-streak">
+              Serie: {gamify.streak} {gamify.streak === 1 ? 'Tag' : 'Tage'} (beste Serie: {gamify.longestStreak})
+            </span>
+          </p>
+          <p data-testid="hero-daily">
+            Tagesziel: {Math.min(gamify.todayXp, dailyXpGoal)} von {dailyXpGoal} XP heute{gamify.todayXp >= dailyXpGoal ? ' · geschafft!' : ''}
+          </p>
+          {GamifyMeter(dailyXpGoal > 0 ? gamify.todayXp / dailyXpGoal : 0, 'hero-meter')}
+        </div>
+      </section>
 
       <RouteTrace currentChapterId={current} />
 
@@ -119,6 +143,8 @@ export function Dashboard() {
           </div>
         </dl>
       </section>
+
+      <BadgeShelf />
 
       <section className="core-topics" aria-labelledby="core-h">
         <h2 id="core-h">Kernthemen der Klausur</h2>

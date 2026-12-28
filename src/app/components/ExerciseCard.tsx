@@ -8,6 +8,7 @@ import { store, STATUS_LABEL, type ExerciseStatus } from '../store';
 import { Html } from './Html';
 import { ReadAloud } from './ReadAloud';
 import { exerciseContextKey, exerciseQuestionKey, exerciseSolutionKey, htmlToSpeechText } from '../../tts/slots';
+import { XP_EXERCISE_SOLVED } from '../gamification';
 
 const STATUSES: ExerciseStatus[] = ['offen', 'versucht', 'unsicher', 'geloest'];
 
@@ -21,6 +22,7 @@ export function ExerciseCard({ exercise, headingLevel = 2 }: { exercise: Exercis
   const [answer, setAnswer] = useState(state?.answer ?? '');
   const [showSolution, setShowSolution] = useState(false);
   const [saved, setSaved] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [xpFlash, setXpFlash] = useState(0);
   const [questions, setQuestions] = useState<ExerciseQuestion[] | null>(null);
   const [choices, setChoices] = useState<QuestionAnswer[]>(state?.choices ?? []);
   useEffect(() => setAnswer(state?.answer ?? ''), [state?.answer]);
@@ -39,6 +41,7 @@ export function ExerciseCard({ exercise, headingLevel = 2 }: { exercise: Exercis
   const save = (next: Partial<{ status: ExerciseStatus; answer: string; choices: QuestionAnswer[] }>) => {
     const nextStatus = next.status ?? (status === 'offen' && (next.answer ?? answer).trim() ? 'versucht' : status);
     const nextChoices = next.choices ?? choices;
+    if (nextStatus === 'geloest' && status !== 'geloest') setXpFlash((f) => f + 1);
     setStatus(nextStatus);
     setSaved('saving');
     return store
@@ -107,6 +110,11 @@ export function ExerciseCard({ exercise, headingLevel = 2 }: { exercise: Exercis
       <p className="save-state" role="status">
         {saved === 'saving' ? 'Wird gespeichert …' : saved === 'saved' ? 'Gespeichert' : ''}
       </p>
+      {xpFlash > 0 && (
+        <p key={xpFlash} className="xp-gained" role="status" data-testid="exercise-xp">
+          +{XP_EXERCISE_SOLVED} XP – Übung gelöst!
+        </p>
+      )}
       {showSolution && exercise.solutionHtml && (
         <section className="exercise-solution" aria-label="Musterlösung">
           <ReadAloud slotKey={exerciseSolutionKey(exercise.id)} text={htmlToSpeechText(exercise.solutionHtml)} label={`${exercise.label} Musterlösung`} />

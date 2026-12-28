@@ -5,6 +5,7 @@ import { applyAnswer, mistakeKey, reviewCard as nextCardState, type CardState, t
 import type { ExamItem, ExamLength, Outcome, SelfGrade } from '../exam/exam';
 import type { ActivityKind } from '../planner/activity';
 import type { QuizAnswer } from './grading';
+import type { GamifySettings } from './gamification';
 
 /** Aktive Lernzeit eines Kapitels in Sekunden je Ansicht. */
 export type ChapterTime = Partial<Record<ActivityKind, number>>;
@@ -103,6 +104,7 @@ const key = {
   exam: (pkg: string, id: string) => `${pkg}|exam|${id}`,
   time: (pkg: string, chapterId: string) => `${pkg}|time|${chapterId}`,
   tempo: (pkg: string) => `${pkg}|tempo`,
+  gamify: (pkg: string) => `${pkg}|gamify`,
 };
 
 export interface OpenedState {
@@ -120,6 +122,8 @@ export interface Snapshot {
   exams: Record<string, ExamAttempt>;
   times: Record<string, ChapterTime>;
   tempo: TempoSettings | undefined;
+  /** nur das Tagesziel; XP/Level/Serien/Badges leitet gamification.ts aus dem Stand ab */
+  gamify: GamifySettings | undefined;
 }
 
 function pick<T>(all: Record<string, unknown>, prefix: string): Record<string, T> {
@@ -163,6 +167,7 @@ export const store = {
       exams: pick(all, `${pkg}|exam|`),
       times: pick(all, `${pkg}|time|`),
       tempo: all[key.tempo(pkg)] as TempoSettings | undefined,
+      gamify: all[key.gamify(pkg)] as GamifySettings | undefined,
     };
   },
 
@@ -213,6 +218,8 @@ export const store = {
   },
   saveExam: (pkg: string, attempt: ExamAttempt) => put(key.exam(pkg, attempt.id), attempt),
   setTempo: (pkg: string, t: TempoSettings) => put(key.tempo(pkg), t),
+  getGamify: (pkg: string) => get<GamifySettings>(key.gamify(pkg)),
+  setGamify: (pkg: string, g: GamifySettings) => put(key.gamify(pkg), g),
   /**
    * Addiert gemessene Zeit (Millisekunden je `<kapitel>|<art>`). Ohne Benachrichtigung, damit der
    * Abgleich alle paar Sekunden die Oberfläche nicht neu aufbaut; der nächste Abruf liest sie mit.

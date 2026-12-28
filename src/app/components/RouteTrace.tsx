@@ -3,6 +3,7 @@ import { href } from '../router';
 import { useApp } from '../state';
 import { fmtDate } from '../format';
 import type { ChapterStatus } from '../state';
+import { AvatarMark } from './Gamify';
 
 const STATUS_TEXT: Record<ChapterStatus, string> = { bestanden: 'bestanden', begonnen: 'begonnen', offen: 'offen' };
 
@@ -11,7 +12,8 @@ const STATUS_TEXT: Record<ChapterStatus, string> = { bestanden: 'bestanden', beg
  * das Ziel ist die Klausur. Der Hop, den der Plan für heute vorsieht, ist markiert.
  */
 export function RouteTrace({ currentChapterId }: { currentChapterId: string | null }) {
-  const { manifest, chapterStatus, settings } = useApp();
+  const { manifest, chapterStatus, settings, gamify } = useApp();
+  const avatarAt = currentChapterId ?? manifest.chapters.find((c) => chapterStatus(c.id) !== 'bestanden')?.id ?? null;
   return (
     <nav className="route" aria-label="Lernroute bis zur Klausur">
       <ol className="route-hefte">
@@ -24,6 +26,7 @@ export function RouteTrace({ currentChapterId }: { currentChapterId: string | nu
                 .map((c, i) => {
                   const status = chapterStatus(c.id);
                   const current = c.id === currentChapterId;
+                  const avatarHere = c.id === avatarAt;
                   return (
                     <li key={c.id} className={`hop hop-${status}${current ? ' hop-current' : ''}`} style={{ '--i': i } as CSSProperties}>
                       <a href={href('kapitel', c.id)}>
@@ -31,10 +34,16 @@ export function RouteTrace({ currentChapterId }: { currentChapterId: string | nu
                         <span className="hop-dot" aria-hidden="true">
                           {c.number}
                         </span>
+                        {avatarHere && (
+                          <span className="hop-avatar" aria-hidden="true">
+                            <AvatarMark level={gamify.level} band={gamify.levelBand} size={18} />
+                          </span>
+                        )}
                         <span className="hop-label">{c.title}</span>
                         <span className="sr-only">
                           , {STATUS_TEXT[status]}
                           {current ? ', heute dran' : ''}
+                          {avatarHere ? ', deine Position' : ''}
                         </span>
                       </a>
                     </li>
@@ -44,6 +53,11 @@ export function RouteTrace({ currentChapterId }: { currentChapterId: string | nu
           </li>
         ))}
         <li className="route-target">
+          {avatarAt === null && (
+            <span className="hop-avatar" aria-hidden="true">
+              <AvatarMark level={gamify.level} band={gamify.levelBand} size={18} />
+            </span>
+          )}
           <span className="route-target-dot" aria-hidden="true" />
           <span>Klausur{settings ? ` am ${fmtDate(settings.examDate)}` : ''}</span>
         </li>

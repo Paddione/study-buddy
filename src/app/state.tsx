@@ -4,6 +4,7 @@ import { PASS_THRESHOLD } from '../schema/package';
 import { PlanError, planTiers, readingTempo, tierNeed, TIERS, WORDS_PER_HOUR, type Plan, type PlanInput, type Tempo, type TierOption, type TierPlan } from '../planner/planner';
 import { useActivityTracking } from './activity';
 import { loadExercises, loadIndex, loadManifest } from './data';
+import { deriveGamification, normalizeDailyGoal, type Gamification, type GamifySettings } from './gamification';
 import { store, type CardState, type ChapterTime, type ExamAttempt, type TempoSettings, type ExerciseState, type MistakeState, type OpenedState, type PlanSettings, type QuizState } from './store';
 
 export type ChapterStatus = 'bestanden' | 'begonnen' | 'offen';
@@ -20,6 +21,9 @@ export interface AppState {
   exams: Record<string, ExamAttempt>;
   times: Record<string, ChapterTime>;
   tempo: Tempo;
+  /** abgeleiteter Spielstand: XP, Level, Serie, Tages-XP, Badges */
+  gamify: Gamification;
+  dailyXpGoal: number;
   settings: PlanSettings | undefined;
   /** Stufen mit Bedarf und gewählter Stufe; `plan` ist der Plan der gewählten Stufe */
   tiers: TierPlan | null;
@@ -56,6 +60,7 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
   const [exams, setExams] = useState<Record<string, ExamAttempt>>({});
   const [times, setTimes] = useState<Record<string, ChapterTime>>({});
   const [tempoSettings, setTempoSettings] = useState<TempoSettings | undefined>();
+  const [gamifySettings, setGamifySettings] = useState<GamifySettings | undefined>();
   const [settings, setSettings] = useState<PlanSettings | undefined>();
   const [loaded, setLoaded] = useState(false);
 
@@ -92,6 +97,7 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
     setExams(snap.exams);
     setTimes(snap.times);
     setTempoSettings(snap.tempo);
+    setGamifySettings(snap.gamify);
     setSettings(snap.settings);
     setLoaded(true);
   }, [pkg]);
@@ -112,6 +118,18 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
       const touched = q?.attempts.length || load.exercises.some((e) => e.chapterId === id && exerciseState[e.id] && exerciseState[e.id].status !== 'offen');
       return touched ? 'begonnen' : 'offen';
     };
+    const gamify = deriveGamification({
+      quizzes,
+      exercises: exerciseState,
+      cards,
+      exams,
+      opened,
+      mistakes,
+      passedChapterIds: load.manifest.chapters.filter((c) => chapterStatus(c.id) === 'bestanden').map((c) => c.id),
+      coreChapterIds: load.manifest.chapters.filter((c) => c.coreTopics.length > 0).map((c) => c.id),
+      chapterCount: load.manifest.chapters.length,
+      today,
+    });
     const tempo = readingTempo(
       tempoSettings?.wordsPerHour ?? WORDS_PER_HOUR,
       load.manifest.chapters.map((c) => ({ wordCount: c.wordCount, seconds: times[c.id]?.kapitel ?? 0, done: chapterStatus(c.id) === 'bestanden' })),
@@ -144,8 +162,8 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
         }
       }
     }
-    return { pkg: load.pkg, manifest: load.manifest, exercises: load.exercises, exerciseState, quizzes, opened, cards, mistakes, exams, times, tempo, settings, tiers, tierOptions, plan: tiers?.plan ?? null, planError, chapterStatus, today };
-  }, [load, exerciseState, quizzes, opened, cards, mistakes, exams, times, tempoSettings, settings, today]);
+    return { pkg: load.pkg, manifest: load.manifest, exercises: load.exercises, exerciseState, quizzes, opened, cards, mistakes, exams, times, tempo, gamify, dailyXpGoal: normalizeDailyGoal(gamifySettings?.dailyXpGoal), settings, tiers, tierOptions, plan: tiers?.plan ?? null, planError, chapterStatus, today };
+  }, [load, exerciseState, quizzes, opened, cards, mistakes, exams, times, tempoSettings, gamifySettings, settings, today]);
 
   if (load.status !== 'ready') return <>{fallback(load.status === 'error' ? { status: 'error', message: load.message } : { status: load.status })}</>;
   if (!loaded || !value) return <>{fallback({ status: 'loading' })}</>;

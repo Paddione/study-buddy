@@ -45,10 +45,15 @@ export function QuizQuestionField({ q, answer, setAnswer, checked }: { q: QuizQu
 }
 
 /** Rückmeldung nach dem Prüfen; bei Kurzantworten kann man sich selbst als richtig werten. */
-export function QuizFeedback({ q, correct, onSelfMark }: { q: QuizQuestion; correct: boolean; onSelfMark: () => void }) {
+export function QuizFeedback({ q, correct, onSelfMark, xp = 0, multiplier = 1 }: { q: QuizQuestion; correct: boolean; onSelfMark: () => void; xp?: number; multiplier?: number }) {
   return (
     <div className={`feedback ${correct ? 'right' : 'wrong'}`} role="status">
       <p className="feedback-verdict">{correct ? 'Richtig.' : 'Nicht ganz.'}</p>
+      {correct && xp > 0 && (
+        <p className="feedback-xp" data-testid="feedback-xp">
+          +{xp} XP{multiplier > 1 ? ` · Combo ×${multiplier}` : ''}
+        </p>
+      )}
       {q.type === 'short' && !correct && <p>Erwartet wird zum Beispiel: {q.accepted.join(', ')}</p>}
       <p>{q.explanation}</p>
       <p className="q-ref">Im Heft: Abschnitt {q.sectionRef}</p>

@@ -11,6 +11,9 @@ import { ExerciseChoices, solutionText } from '../components/ExerciseChoices';
 import { isAnswered, isCorrect as isExerciseCorrect, type QuestionAnswer } from '../exercise-answers';
 import type { ReviewCard } from '../review-data';
 import { useFailedExercises } from '../failed-exercises';
+import { REVIEW_XP } from '../gamification';
+import { Celebrate } from '../components/Celebrate';
+import { FlameMark } from '../components/Gamify';
 
 type Item =
   | { kind: 'card'; key: string; chapterId: string; chapterTitle: string; card: ReviewCard; box: number }
@@ -142,7 +145,7 @@ function QuestionStep({ item, onDone }: { item: Extract<Item, { kind: 'question'
     >
       <p className="flash-side">Frage aus dem Fehlerkorb</p>
       <QuizQuestionField q={item.question} answer={answer} setAnswer={setAnswer} checked={checked} />
-      {checked && <QuizFeedback q={item.question} correct={correct} onSelfMark={() => answer?.type === 'short' && setAnswer({ ...answer, selfMarkedCorrect: true })} />}
+      {checked && <QuizFeedback q={item.question} correct={correct} xp={correct ? REVIEW_XP : 0} onSelfMark={() => answer?.type === 'short' && setAnswer({ ...answer, selfMarkedCorrect: true })} />}
       <div className="form-actions">
         <button type="submit" className="btn btn-primary" disabled={!checked && !hasAnswer(answer)}>
           {checked ? 'Weiter' : 'Antwort prüfen'}
@@ -159,6 +162,10 @@ export function ReviewView({ autostart = false }: { autostart?: boolean }) {
   const [round, setRound] = useState<Item[] | null>(null);
   const [step, setStep] = useState(0);
   const [outcomes, setOutcomes] = useState<Outcome[]>([]);
+  const comboRef = useRef(0);
+  const [comboView, setComboView] = useState(0);
+  const roundXpRef = useRef(0);
+  const [roundXpView, setRoundXpView] = useState(0);
   const headRef = useRef<HTMLHeadingElement>(null);
 
   // Die Runde wird einmal zusammengestellt und bleibt stehen, auch wenn sich der Stand beim Beantworten ändert.
@@ -183,6 +190,12 @@ export function ReviewView({ autostart = false }: { autostart?: boolean }) {
   }, [step]);
 
   const finish = async (item: Item, ok: boolean) => {
+    comboRef.current = ok ? comboRef.current + 1 : 0;
+    setComboView(comboRef.current);
+    if (ok) {
+      roundXpRef.current += REVIEW_XP;
+      setRoundXpView(roundXpRef.current);
+    }
     if (item.kind === 'card') await store.reviewCard(pkg, item.key, ok, todayIso());
     else await store.recordAnswers(pkg, [{ chapterId: item.chapterId, questionId: item.question.id, correct: ok }], todayIso());
     setOutcomes((o) => [...o, { kind: item.kind, ok }]);
@@ -193,6 +206,10 @@ export function ReviewView({ autostart = false }: { autostart?: boolean }) {
     setRound(null);
     setStep(0);
     setOutcomes([]);
+    comboRef.current = 0;
+    setComboView(0);
+    roundXpRef.current = 0;
+    setRoundXpView(0);
   };
 
   const mistakeCount = Object.keys(mistakes).length;
@@ -239,11 +256,12 @@ export function ReviewView({ autostart = false }: { autostart?: boolean }) {
           <p className="crumb">Wiederholung</p>
           <h1 ref={headRef} tabIndex={-1}>
             Runde beendet
+            {roundXpView > 0 && outcomes.length > 0 && outcomes.filter((o) => o.ok).length / outcomes.length >= 0.8 && <Celebrate />}
           </h1>
           <p className="lede" role="status">
             {cards.length > 0 && `${cards.filter((o) => o.ok).length} von ${cards.length} Karten richtig. `}
             {qs.length > 0 && `${qs.filter((o) => o.ok).length} von ${qs.length} Fragen richtig. `}
-            Im Fehlerkorb {mistakeCount === 1 ? 'liegt 1 Frage' : `liegen ${mistakeCount} Fragen`}.
+            Im Fehlerkorb {mistakeCount === 1 ? 'liegt 1 Frage' : `liegen ${mistakeCount} Fragen`}.{roundXpView > 0 && ` +${roundXpView} XP in dieser Runde.`}
           </p>
         </header>
         <LeitnerBoxes data={data} mistakes={mistakeCount} />
@@ -281,6 +299,16 @@ export function ReviewView({ autostart = false }: { autostart?: boolean }) {
             </li>
           ))}
         </ol>
+        {comboView >= 2 && (
+          <p className="combo-chip" data-testid="review-combo" aria-live="polite">
+            <FlameMark /> Serie ×{comboView}
+          </p>
+        )}
+        {roundXpView > 0 && (
+          <p className="round-xp" data-testid="review-xp" aria-live="polite">
+            +{roundXpView} XP in dieser Runde
+          </p>
+        )}
       </header>
       {item.kind === 'card' ? <CardStep key={item.key} item={item} onDone={(ok) => void finish(item, ok)} /> : <QuestionStep key={item.key} item={item} onDone={(ok) => void finish(item, ok)} />}
       <LeitnerBoxes data={data} mistakes={mistakeCount} />

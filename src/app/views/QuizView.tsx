@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GeneratedChapter } from '../../schema/package';
 import { PASS_THRESHOLD } from '../../schema/package';
 import { loadGenerated } from '../data';
@@ -10,13 +10,20 @@ import { useActiveTime } from '../activity';
 import { todayIso, useApp } from '../state';
 import { store } from '../store';
 import { Celebrate } from '../components/Celebrate';
+import { comboMultiplier, sessionQuizXp } from '../gamification';
+import { FlameMark, GamifyMeter } from '../components/Gamify';
 
 export function QuizView({ chapterId }: { chapterId: string }) {
-  const { pkg, manifest, quizzes } = useApp();
+  const { pkg, manifest, quizzes, gamify } = useApp();
+  const levelBeforeRef = useRef(gamify.level);
   const [gen, setGen] = useState<GeneratedChapter | null | undefined>(undefined);
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState<Record<string, QuizAnswer>>({});
-  const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const [results, setResults] = useState<Record<string, { correct: boolean; combo: number; xp: number }>>({});
+  const comboRef = useRef(0);
+  const [comboView, setComboView] = useState(0);
+  const xpRef = useRef(0);
+  const [sessionXpView, setSessionXpView] = useState(0);
   const [finished, setFinished] = useState<{ score: number; correct: number; total: number } | null>(null);
   const ref = manifest.chapters.find((c) => c.id === chapterId);
 
@@ -30,7 +37,8 @@ export function QuizView({ chapterId }: { chapterId: string }) {
   if (!gen || !ref) return <p className="notice">Für dieses Kapitel gibt es keine Wissensabfrage. <a href={href('kapitel', chapterId)}>Zum Kapitel</a></p>;
 
   const q = questions[i];
-  const isChecked = !!checked[q?.id];
+  const res = q ? results[q.id] : undefined;
+  const isChecked = !!res;
   const correct = q ? isCorrect(q, answers[q.id]) : false;
   const hasAnswer = q && answered(answers[q.id]);
 
@@ -42,9 +50,25 @@ export function QuizView({ chapterId }: { chapterId: string }) {
     setFinished({ score: s, correct: c, total: questions.length });
   };
 
+  const applyResult = (questionId: string, ok: boolean) => {
+    const nextCombo = ok ? comboRef.current + 1 : 0;
+    comboRef.current = nextCombo;
+    setComboView(nextCombo);
+    const xp = ok ? sessionQuizXp(true, nextCombo) : 0;
+    if (ok) {
+      xpRef.current += xp;
+      setSessionXpView(xpRef.current);
+    }
+    setResults((r) => ({ ...r, [questionId]: { correct: ok, combo: nextCombo, xp } }));
+  };
+
   const restart = () => {
     setAnswers({});
-    setChecked({});
+    setResults({});
+    comboRef.current = 0;
+    setComboView(0);
+    xpRef.current = 0;
+    setSessionXpView(0);
     setI(0);
     setFinished(null);
   };
@@ -70,6 +94,20 @@ export function QuizView({ chapterId }: { chapterId: string }) {
           <span style={{ width: pct(finished.score).replace(' ', '') }} />
           <i style={{ left: `${PASS_THRESHOLD * 100}%` }} />
         </div>
+        <section className="quiz-xp" aria-label="XP aus dieser Abfrage">
+          <p role="status" data-testid="quiz-session-xp">
+            +{sessionXpView} XP in dieser Abfrage
+          </p>
+          <p data-testid="quiz-total-xp">
+            {gamify.xp} XP gesamt · Level {gamify.level} ({gamify.title})
+          </p>
+          {GamifyMeter(gamify.levelRatio, 'hero-meter')}
+          {gamify.level > levelBeforeRef.current && (
+            <p className="level-up" data-testid="level-up">
+              Neues Level: {gamify.level}! {!passed && <Celebrate />}
+            </p>
+          )}
+        </section>
         {wrong.length > 0 && (
           <section aria-labelledby="wrong-h" className="wrong-list">
             <h2 id="wrong-h">Nochmal ansehen</h2>
@@ -115,23 +153,40 @@ export function QuizView({ chapterId }: { chapterId: string }) {
         </h1>
         <ol className="quiz-progress" aria-label="Fortschritt">
           {questions.map((x, n) => (
-            <li key={x.id} className={checked[x.id] ? (isCorrect(x, answers[x.id]) ? 'right' : 'wrong') : n === i ? 'current' : ''} aria-current={n === i ? 'step' : undefined}>
+            <li key={x.id} className={results[x.id] ? (results[x.id].correct ? 'right' : 'wrong') : n === i ? 'current' : ''} aria-current={n === i ? 'step' : undefined}>
               <span className="sr-only">Frage {n + 1}</span>
             </li>
           ))}
         </ol>
+        {comboView >= 2 && (
+          <p className="combo-chip" data-testid="quiz-combo" aria-live="polite">
+            <FlameMark /> Serie ×{comboView}
+            {comboMultiplier(comboView) > 1 ? ` · XP ×${comboMultiplier(comboView)}` : ''} · +{sessionXpView} XP in dieser Abfrage
+          </p>
+        )}
       </header>
       <form
         className="quiz-card"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!isChecked) setChecked((c) => ({ ...c, [q.id]: true }));
+          if (!isChecked) applyResult(q.id, correct);
           else if (i + 1 < questions.length) setI(i + 1);
           else void finish();
         }}
       >
         <QuizQuestionField q={q} answer={answers[q.id]} setAnswer={(a) => setAnswers((x) => ({ ...x, [q.id]: a }))} checked={isChecked} />
-        {isChecked && <QuizFeedback q={q} correct={correct} onSelfMark={() => setAnswers((x) => ({ ...x, [q.id]: { ...(x[q.id] as { type: 'short'; text: string }), selfMarkedCorrect: true } }))} />}
+        {isChecked && (
+          <QuizFeedback
+            q={q}
+            correct={correct}
+            xp={res?.xp ?? 0}
+            multiplier={res ? comboMultiplier(res.combo) : 1}
+            onSelfMark={() => {
+              setAnswers((x) => ({ ...x, [q.id]: { ...(x[q.id] as { type: 'short'; text: string }), selfMarkedCorrect: true } }));
+              if (!res?.correct) applyResult(q.id, true);
+            }}
+          />
+        )}
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={!isChecked && !hasAnswer}>
             {!isChecked ? 'Antwort prüfen' : i + 1 < questions.length ? 'Nächste Frage' : 'Abfrage abschließen'}

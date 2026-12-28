@@ -1,4 +1,5 @@
 import { BackupGate } from './components/BackupGate';
+import { BadgeWatcher, GamifyHud } from './components/Gamify';
 import { PackageTransfer } from './components/PackageTransfer';
 import { href, useRoute } from './router';
 import { AppProvider, useApp } from './state';
@@ -49,6 +50,7 @@ function Shell() {
           <span className="brand-mark" aria-hidden="true" />
           study-buddy
         </a>
+        <GamifyHud />
         <nav aria-label="Hauptnavigation">
           <ul className="nav">
             {NAV.map(([key, label, to]) => (
@@ -85,6 +87,7 @@ function Shell() {
         {view}
       </main>
       <BackupGate />
+      <BadgeWatcher />
     </div>
   );
 }
