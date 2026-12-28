@@ -1,6 +1,6 @@
 # Progress: study-buddy-darkmode
 
-Prozent: 83 %
+Prozent: 100 %
 
 ## Erledigt
 - 2026-12-28: Goal angelegt (Eigner-Auftrag „darkmode feature“); Ist-Zustand erhoben (kein Theme-System, Token-Architektur, Signal-Doppelrolle Text/Fill), Worktree `feat/study-buddy-darkmode` angelegt.
@@ -10,8 +10,10 @@ Prozent: 83 %
 - 2026-12-28: Kriterium 4 — Beleg: `npm run verify` Exit 0 (Content-Check „ok: kein Studienmaterial im Repo“, `tsc -b`, Vitest 116/116, Build, Playwright 52/52 desktop+mobil inkl. Motion-/Gamification-/Visuals-Regression im hellen Standard).
 - 2026-12-28: Kriterium 5 — Beleg: `node scripts/check-no-content.mjs --count` → `0`, `node ~/scripts/goal-lint.mjs --repo .` still; Landung per `agent-workspace.py land` ff auf `origin/main` (`f4eb7f7`, darin Feat `c7ef77d`); danach `./sync-board.sh` ohne Fehler: „Cluster synchronisiert: agent-board-564f8b94d5-hx4pl:/app/data/study-buddy -> https://agent-board.devmesh.korczewski.de/study-buddy“ und „lokal synchronisiert nach /home/patrick/apps/agent-board/data/study-buddy“; synchronisiertes Bundle enthält `theme-toggle`/`data-theme` (grep auf JS/CSS), `progress*.json` bleiben erhalten.
 
+- 2026-12-28: Kriterium 6 — Beleg: Eigner-Abnahme im Chat („jo top, abschließen“) nach Vorstellung der Dunkel-Screenshots; damit alle 6 Kriterien belegt, Goal abgeschlossen.
+
 ## Nächste Schritte
-- Eigner-Abnahme (Kriterium 6): Dunkel-Screenshots aus Kriterium 3 beurteilen, Freigabe oder Änderungswünsche im Chat; danach PROGRESS auf 100 % setzen.
+- Keine.
 
 ## Offene Punkte
-- Kriterium 6 offen: Eigner-Urteil zum Dunkelmodus anhand der Screenshots aus Kriterium 3 (Geschmackskriterium, im Chat einzuholen).
+- Keine.
